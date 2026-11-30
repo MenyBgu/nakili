@@ -210,7 +210,8 @@ export function WeekView({
         )}
 
         <button className="add-row" onClick={() => onAdd(selected.date)}>
-          <Plus size={18} /> הוספת משימה
+          <span className="add-row-icon" aria-hidden="true"><Plus size={18} strokeWidth={2.6} /></span>
+          <span>{selected.isToday ? "הוספת משימה להיום" : `הוספת משימה ליום ${selected.label}`}</span>
         </button>
       </section>
 

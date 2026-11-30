@@ -270,10 +270,13 @@ test("the shopping category gives a numbered product list", async ({ page }) => 
   await expect(demoTask.locator(".task-shopping li .shopping-num")).toHaveText(["1", "2", "3", "4", "5"]);
   await expect(demoTask.locator(".task-shopping li").nth(1)).toContainText("לחם מלא");
 
+  // The add button under the list is there on every screen size, with the day in its text.
+  await expect(page.locator(".add-row")).toBeVisible();
+  await expect(page.locator(".add-row")).toContainText("הוספת משימה ליום חמישי");
+
   // Creating one: typing "קניות" switches to a numbered list editor.
-  const fab = page.locator(".fab");
-  if (await fab.isVisible()) await fab.click();
-  else await page.locator(".add-row").click();
+  await page.locator(".add-row").click();
+  await expect(page.getByRole("dialog", { name: "משימה חדשה" })).toBeVisible();
   await page.getByLabel("מה צריך לעשות?").fill("קניות לשבת");
   await expect(page.getByLabel("הערה", { exact: true })).toHaveCount(0);
   await page.getByLabel("מוצר 1", { exact: true }).fill("חלב");
