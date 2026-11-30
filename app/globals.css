@@ -1718,7 +1718,7 @@ fieldset > input[type="date"] {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: min(100% - 32px, 720px);
+  width: min(100% - 32px, 520px);
   margin: 0 auto;
   padding: 16px 0 calc(22px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
@@ -1748,8 +1748,9 @@ fieldset > input[type="date"] {
 
 /* Keep the footer clear of the floating add button on phones. */
 @media (max-width: 640px) {
+  /* Leave room under the footer text so the floating button never covers the promo. */
   body:has(.fab) .site-footer {
-    padding-left: 84px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
 
@@ -1757,7 +1758,7 @@ fieldset > input[type="date"] {
 .promo {
   display: grid;
   gap: 10px;
-  width: min(100% - 32px, 720px);
+  width: min(100% - 32px, 520px);
   margin: -64px auto 30px;
 }
 

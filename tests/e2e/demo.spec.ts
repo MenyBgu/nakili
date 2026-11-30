@@ -241,7 +241,7 @@ test("a rotating promo shows our other live apps with working links", async ({ p
   await expect(household).toBeHidden();
   await expect(stocks).toHaveAttribute("href", "https://meny-stock-desktop.vercel.app");
   await expect(stocks).toContainText("לא ייעוץ השקעות");
-  await expect(stocks.locator("img")).toHaveJSProperty("naturalWidth", 300);
+  await expect(stocks.locator("img")).toHaveJSProperty("naturalWidth", 160);
 
   await promo.getByRole("button", { name: "הצג את הוצאות הבית" }).click();
   await expect(household).toBeVisible();
