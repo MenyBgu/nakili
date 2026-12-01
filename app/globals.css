@@ -2046,6 +2046,47 @@ fieldset > input[type="date"] {
   background: #fff;
 }
 
+.shopping-checkbox,
+.shopping-check {
+  accent-color: var(--primary);
+}
+
+.shopping-checkbox {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  cursor: pointer;
+}
+
+.shopping-row input:has(+ .shopping-checkbox) {
+  text-decoration: none;
+}
+
+.shopping-row:has(.shopping-checkbox:checked) input {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.shopping-check {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid #e3b27e;
+  border-radius: 7px;
+  color: #fff;
+  background: #fff;
+  cursor: pointer;
+}
+
+.shopping-check[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
 .shopping-row input:focus {
   border-color: #e59a55;
   outline: none;
@@ -2134,6 +2175,16 @@ fieldset > input[type="date"] {
   color: #4a3320;
   font-size: 15px;
   line-height: 1.35;
+}
+
+.task-shopping li.checked .shopping-text {
+  color: #8f8174;
+  text-decoration: line-through;
+}
+
+.task-shopping li.checked .shopping-num {
+  color: #708479;
+  background: #e5eee8;
 }
 
 .task-shopping .shopping-num {

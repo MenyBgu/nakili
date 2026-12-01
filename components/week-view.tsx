@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, S
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { choresForDate, completionFor, formatWeekTitle, parseLocalDate, weekDays } from "@/lib/date";
 import { moveItem } from "@/lib/order";
-import { parseShoppingItems } from "@/lib/shopping";
+import { normalizeShoppingItems } from "@/lib/shopping";
 import { categoryMeta } from "@/lib/store";
 import type { Chore, NakiliStore } from "@/lib/types";
 import { format } from "date-fns";
@@ -24,6 +24,7 @@ export function WeekView({
   onToggle,
   onSkip,
   onReorder,
+  onToggleShoppingItem,
 }: {
   store: NakiliStore;
   weekDate: Date;
@@ -37,6 +38,7 @@ export function WeekView({
   onSkip: (chore: Chore, date: string) => void;
   /** Receives the day's task ids in their new order (top = highest priority). */
   onReorder: (ids: string[]) => void;
+  onToggleShoppingItem: (chore: Chore, index: number) => void;
 }) {
   const [openNotes, setOpenNotes] = useState<string[]>([]);
   const toggleNote = (id: string) =>
@@ -187,7 +189,9 @@ export function WeekView({
               const assignee = store.members.find((member) => member.id === chore.assignedMemberId);
               const note = chore.description.trim();
               const noteOpen = openNotes.includes(chore.id);
-              const shopItems = chore.category === "shopping" ? parseShoppingItems(chore.description) : [];
+              const shopItems = chore.category === "shopping"
+                ? normalizeShoppingItems(chore.shoppingItems, chore.description)
+                : [];
               const shopOpen = noteOpen;
               const shopVisible = shopOpen ? shopItems : shopItems.slice(0, SHOPPING_PREVIEW);
               const meta = [categoryMeta(chore.category).label, assignee?.nickname]
@@ -254,9 +258,18 @@ export function WeekView({
                       </p>
                       <ol>
                         {shopVisible.map((item, index) => (
-                          <li key={index}>
+                          <li key={index} className={item.checked ? "checked" : ""}>
                             <span className="shopping-num" aria-hidden="true">{index + 1}</span>
-                            <span className="shopping-text">{item}</span>
+                            <button
+                              type="button"
+                              className="shopping-check"
+                              onClick={() => onToggleShoppingItem(chore, index)}
+                              aria-label={`${item.checked ? "ביטול סימון" : "סימון"} ${item.text}`}
+                              aria-pressed={item.checked}
+                            >
+                              {item.checked ? <Check size={13} strokeWidth={3} /> : null}
+                            </button>
+                            <span className="shopping-text">{item.text}</span>
                           </li>
                         ))}
                       </ol>

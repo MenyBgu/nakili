@@ -14,8 +14,8 @@ import {
   iconOptions,
   type ChoreDraft,
 } from "@/lib/store";
-import { parseShoppingItems, serializeShoppingItems } from "@/lib/shopping";
-import type { Chore, HouseholdMember } from "@/lib/types";
+import { normalizeShoppingItems, shoppingDescription } from "@/lib/shopping";
+import type { Chore, HouseholdMember, ShoppingItem } from "@/lib/types";
 import { ShoppingListEditor } from "@/components/shopping-list-editor";
 
 export function ChoreSheet({
@@ -39,7 +39,9 @@ export function ChoreSheet({
   const [styleTouched, setStyleTouched] = useState(Boolean(chore));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [moreOpen, setMoreOpen] = useState(false);
-  const [items, setItems] = useState<string[]>(() => seedItems(chore?.description ?? ""));
+  const [items, setItems] = useState<ShoppingItem[]>(() =>
+    seedItems(chore?.shoppingItems, chore?.description ?? ""),
+  );
   const isShopping = draft.category === "shopping";
   const formRef = useRef<HTMLFormElement>(null);
   const clearError = (...keys: Array<keyof FieldErrors>) =>
@@ -63,21 +65,25 @@ export function ChoreSheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const changeItems = (next: string[]) => {
+  const changeItems = (next: ShoppingItem[]) => {
     setItems(next);
-    setDraft((current) => ({ ...current, description: serializeShoppingItems(next) }));
+    setDraft((current) => ({ ...current, description: shoppingDescription(next), shoppingItems: next }));
   };
 
   const changeTitle = (title: string) => {
     const guess = styleTouched ? {} : guessFromTitle(title);
-    if ("category" in guess && guess.category === "shopping" && !isShopping) setItems(seedItems(draft.description));
+    if ("category" in guess && guess.category === "shopping" && !isShopping) {
+      setItems(seedItems(draft.shoppingItems, draft.description));
+    }
     setDraft((current) => ({ ...current, title, ...guess }));
     clearError("title");
   };
 
   const pickCategory = (value: ChoreDraft["category"]) => {
     const meta = categoryMeta(value);
-    if (value === "shopping" && !isShopping) setItems(seedItems(draft.description));
+    if (value === "shopping" && !isShopping) {
+      setItems(seedItems(draft.shoppingItems, draft.description));
+    }
     setStyleTouched(true);
     setDraft((current) => ({ ...current, category: value, icon: meta.icon, color: meta.color }));
   };
@@ -338,9 +344,9 @@ export function ChoreSheet({
   );
 }
 
-function seedItems(description: string) {
-  const parsed = parseShoppingItems(description);
-  return parsed.length ? parsed : [""];
+function seedItems(items: ShoppingItem[] | undefined, description: string) {
+  const parsed = normalizeShoppingItems(items, description);
+  return parsed.length ? parsed : [{ text: "", checked: false }];
 }
 
 type FieldErrors = Partial<Record<"title" | "weekdays" | "date" | "start" | "end", string>>;

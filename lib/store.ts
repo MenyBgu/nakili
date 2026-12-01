@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { demoStore } from "@/lib/demo-data";
 import { localDate } from "@/lib/date";
-import type { Chore, ChoreCategory, ChoreFrequency, NakiliStore } from "@/lib/types";
+import { normalizeShoppingItems } from "@/lib/shopping";
+import type { Chore, ChoreCategory, ChoreFrequency, NakiliStore, ShoppingItem } from "@/lib/types";
 
 export const STORAGE_KEY = "nakili:store:v1";
 
@@ -17,6 +18,7 @@ export type ChoreDraft = {
   startDate: string;
   endDate: string;
   assignedMemberId: string;
+  shoppingItems: ShoppingItem[];
 };
 
 export const categoryOptions: Array<{ value: ChoreCategory; label: string; icon: string; color: string }> = [
@@ -98,6 +100,7 @@ export function blankDraft(date = localDate()): ChoreDraft {
     startDate: date,
     endDate: "",
     assignedMemberId: "",
+    shoppingItems: [],
   };
 }
 
@@ -114,6 +117,7 @@ export function choreToDraft(chore: Chore): ChoreDraft {
     startDate: chore.startDate ?? "",
     endDate: chore.endDate ?? "",
     assignedMemberId: chore.assignedMemberId ?? "",
+    shoppingItems: normalizeShoppingItems(chore.shoppingItems, chore.description),
   };
 }
 
@@ -166,6 +170,7 @@ type ChoreRow = {
   icon: string;
   color: string;
   assigned_member_id: string | null;
+  shopping_items?: unknown;
   active: boolean;
   sort_order: number;
   chore_schedules?:
@@ -197,6 +202,7 @@ function choreFromRow(chore: ChoreRow): Chore {
     icon: chore.icon,
     color: chore.color,
     assignedMemberId: chore.assigned_member_id,
+    shoppingItems: normalizeShoppingItems(chore.shopping_items, chore.description),
     active: chore.active,
     sortOrder: chore.sort_order,
     frequency: schedule?.frequency ?? "weekly",
@@ -247,7 +253,7 @@ export async function fetchRemoteStore(client: SupabaseClient): Promise<NakiliSt
       .order("joined_at"),
     client
       .from("chores")
-      .select("id,household_id,title,description,category,icon,color,assigned_member_id,active,sort_order,chore_schedules(frequency,weekdays,one_off_date,start_date,end_date)")
+      .select("id,household_id,title,description,category,icon,color,assigned_member_id,shopping_items,active,sort_order,chore_schedules(frequency,weekdays,one_off_date,start_date,end_date)")
       .eq("household_id", householdId)
       .eq("active", true)
       .order("sort_order"),

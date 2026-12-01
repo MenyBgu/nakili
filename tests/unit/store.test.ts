@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isChoreScheduled } from "@/lib/date";
 import { blankDraft, guessFromTitle } from "@/lib/store";
+import { normalizeShoppingItems } from "@/lib/shopping";
 import type { Chore } from "@/lib/types";
 
 describe("guessFromTitle", () => {
@@ -42,5 +43,17 @@ describe("blankDraft", () => {
     expect(isChoreScheduled(chore, "2026-11-19")).toBe(false);
     expect(isChoreScheduled(chore, "2026-11-26")).toBe(true);
     expect(isChoreScheduled(chore, "2026-12-03")).toBe(true);
+  });
+});
+
+describe("shopping items", () => {
+  it("keeps checked items and supports old description-only lists", () => {
+    expect(normalizeShoppingItems([{ text: "חלב", checked: true }], "חלב\nלחם")).toEqual([
+      { text: "חלב", checked: true },
+    ]);
+    expect(normalizeShoppingItems([], "חלב\nלחם")).toEqual([
+      { text: "חלב", checked: false },
+      { text: "לחם", checked: false },
+    ]);
   });
 });

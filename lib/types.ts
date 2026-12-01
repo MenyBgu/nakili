@@ -2,6 +2,10 @@ export type ChoreFrequency = "weekly" | "biweekly" | "monthly" | "one_off";
 export type ChoreCategory = "cleaning" | "errand" | "organization" | "maintenance" | "shopping" | "other";
 export type CompletionStatus = "completed" | "skipped";
 export type MemberRole = "owner" | "member";
+export type ShoppingItem = {
+  text: string;
+  checked: boolean;
+};
 
 export type Household = {
   id: string;
@@ -29,6 +33,7 @@ export type Chore = {
   icon: string;
   color: string;
   assignedMemberId: string | null;
+  shoppingItems?: ShoppingItem[];
   active: boolean;
   sortOrder: number;
   frequency: ChoreFrequency;

@@ -269,6 +269,12 @@ test("the shopping category gives a numbered product list", async ({ page }) => 
   await expect(demoTask.locator(".task-shopping li")).toHaveCount(5);
   await expect(demoTask.locator(".task-shopping li .shopping-num")).toHaveText(["1", "2", "3", "4", "5"]);
   await expect(demoTask.locator(".task-shopping li").nth(1)).toContainText("לחם מלא");
+  const milkCheck = demoTask.getByRole("button", { name: "סימון חלב" });
+  await milkCheck.click();
+  await expect(milkCheck).toHaveAttribute("aria-pressed", "true");
+  await expect(demoTask.locator(".task-shopping li").first()).toHaveClass(/checked/);
+  await milkCheck.click();
+  await expect(milkCheck).toHaveAttribute("aria-pressed", "false");
 
   // The add button under the list is there on every screen size, with the day in its text.
   await expect(page.locator(".add-row")).toBeVisible();

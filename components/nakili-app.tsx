@@ -26,7 +26,7 @@ import {
   type ChoreDraft,
 } from "@/lib/store";
 import { reorderChores } from "@/lib/order";
-import { parseShoppingItems } from "@/lib/shopping";
+import { normalizeShoppingItems } from "@/lib/shopping";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Chore, CompletionStatus, HouseholdMember, NakiliStore } from "@/lib/types";
 
@@ -47,8 +47,8 @@ type SheetState = { chore: Chore | null; date: string } | null;
 
 function exportNote(chore: Chore) {
   if (chore.category !== "shopping") return chore.description;
-  return parseShoppingItems(chore.description)
-    .map((item, index) => `${index + 1}. ${item}`)
+  return normalizeShoppingItems(chore.shoppingItems, chore.description)
+    .map((item, index) => `${index + 1}. ${item.checked ? "[✓] " : ""}${item.text}`)
     .join("; ");
 }
 
@@ -254,6 +254,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
       icon: draft.icon,
       color: draft.color,
       assignedMemberId: draft.assignedMemberId || null,
+      shoppingItems: draft.category === "shopping" ? draft.shoppingItems : [],
       frequency: draft.frequency,
       weekdays: draft.frequency === "weekly" || draft.frequency === "biweekly" ? draft.weekdays : [],
       oneOffDate: recurring ? null : draft.oneOffDate,
@@ -270,6 +271,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           icon: fields.icon,
           color: fields.color,
           assigned_member_id: fields.assignedMemberId,
+          shopping_items: fields.shoppingItems,
         };
         const saved = existing
           ? await remote.from("chores").update(row).eq("id", existing.id).select("id").single()
@@ -402,6 +404,29 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     if (!store) return;
     const current = completionFor(store.completions, chore.id, date)?.status;
     void setStatus(chore, date, current === "skipped" ? null : "skipped");
+  };
+
+  const toggleShoppingItem = async (chore: Chore, index: number) => {
+    if (!store) return;
+    const items = normalizeShoppingItems(chore.shoppingItems, chore.description);
+    if (!items[index]) return;
+    const nextItems = items.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, checked: !item.checked } : item,
+    );
+    commit({
+      ...store,
+      chores: store.chores.map((item) =>
+        item.id === chore.id ? { ...item, shoppingItems: nextItems } : item,
+      ),
+    });
+    if (!remote) return;
+    await run(async () => {
+      const result = await remote
+        .from("chores")
+        .update({ shopping_items: nextItems })
+        .eq("id", chore.id);
+      if (result.error) throw new Error("סימון המוצר לא נשמר. נסו שוב.");
+    }, "סימון המוצר לא נשמר");
   };
 
   const createInvite = async () => {
@@ -700,6 +725,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           onToggle={toggleDone}
           onSkip={toggleSkip}
           onReorder={(ids) => void reorderDay(ids)}
+          onToggleShoppingItem={(chore, index) => void toggleShoppingItem(chore, index)}
         />
       ) : screen === "stats" ? (
         <StatsView store={store} />
