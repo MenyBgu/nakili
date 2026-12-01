@@ -2160,3 +2160,48 @@ fieldset > input[type="date"] {
 .task.completed .task-shopping li {
   text-decoration: line-through;
 }
+
+/* Drag a task by its grip to change its priority. */
+.task-grip {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #a9b8af;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.task-grip:hover,
+.task-grip:focus-visible {
+  color: var(--primary);
+  background: var(--surface-soft);
+}
+
+.task-list.dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+.task-list.dragging .task:not(.lifted) {
+  transition: transform 160ms ease;
+}
+
+.task.lifted {
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 18px 34px -14px rgb(23 48 42 / 40%);
+}
+
+.task.lifted .task-grip {
+  color: var(--primary);
+  cursor: grabbing;
+}

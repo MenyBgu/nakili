@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Plus, ShoppingBasket, StickyNote, Trash2, Undo2 } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, StickyNote, Trash2, Undo2 } from "lucide-react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { choresForDate, completionFor, formatWeekTitle, parseLocalDate, weekDays } from "@/lib/date";
+import { moveItem } from "@/lib/order";
 import { parseShoppingItems } from "@/lib/shopping";
 import { categoryMeta } from "@/lib/store";
 import type { Chore, NakiliStore } from "@/lib/types";
@@ -22,6 +23,7 @@ export function WeekView({
   onDelete,
   onToggle,
   onSkip,
+  onReorder,
 }: {
   store: NakiliStore;
   weekDate: Date;
@@ -33,10 +35,16 @@ export function WeekView({
   onDelete: (chore: Chore) => void;
   onToggle: (chore: Chore, date: string) => void;
   onSkip: (chore: Chore, date: string) => void;
+  /** Receives the day's task ids in their new order (top = highest priority). */
+  onReorder: (ids: string[]) => void;
 }) {
   const [openNotes, setOpenNotes] = useState<string[]>([]);
   const toggleNote = (id: string) =>
     setOpenNotes((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  const listRef = useRef<HTMLUListElement>(null);
+  const dragRef = useRef<{ startY: number; rects: Array<{ top: number; height: number }>; from: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; offset: number; span: number } | null>(null);
+  const latestDrag = useRef(drag);
   const days = weekDays(weekDate, store.household);
   const isCurrentWeek = days.some((day) => day.isToday);
   const selected = days.find((day) => day.date === selectedDate) ?? days[0];
@@ -47,6 +55,67 @@ export function WeekView({
   const me = store.members.find((member) => member.id === store.currentMemberId) ?? store.members[0];
   const countable = dayChores.length - dayChores.filter((chore) => statusOf(chore, selected.date) === "skipped").length;
   const progress = countable ? Math.round((doneCount / countable) * 100) : 0;
+
+  const ids = dayChores.map((chore) => chore.id);
+
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, from: number) => {
+    if (event.button !== 0 || !listRef.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const rects = Array.from(listRef.current.children).map((element) => {
+      const box = element.getBoundingClientRect();
+      return { top: box.top + window.scrollY, height: box.height };
+    });
+    const gap = rects.length > 1 ? Math.max(0, rects[1].top - (rects[0].top + rects[0].height)) : 10;
+    dragRef.current = { startY: event.clientY + window.scrollY, rects, from };
+    latestDrag.current = { from, to: from, offset: 0, span: rects[from].height + gap };
+    setDrag(latestDrag.current);
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const current = dragRef.current;
+    if (!current) return;
+    if (event.clientY < 70) window.scrollBy(0, -14);
+    else if (event.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+    const offset = event.clientY + window.scrollY - current.startY;
+    const dragged = current.rects[current.from];
+    // The leading edge of the dragged card swaps places once it passes the middle of a neighbour.
+    const top = dragged.top + offset;
+    const bottom = top + dragged.height;
+    const middle = (index: number) => current.rects[index].top + current.rects[index].height / 2;
+    let to = current.from;
+    while (to > 0 && top < middle(to - 1)) to -= 1;
+    while (to < current.rects.length - 1 && bottom > middle(to + 1)) to += 1;
+    if (!latestDrag.current) return;
+    latestDrag.current = { ...latestDrag.current, offset, to };
+    setDrag(latestDrag.current);
+  };
+
+  const endDrag = (commit: boolean) => {
+    const current = dragRef.current;
+    const state = latestDrag.current;
+    dragRef.current = null;
+    latestDrag.current = null;
+    setDrag(null);
+    if (commit && current && state && state.to !== state.from) onReorder(moveItem(ids, state.from, state.to));
+  };
+
+  const keyReorder = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const target = event.key === "ArrowUp" ? index - 1 : event.key === "ArrowDown" ? index + 1 : null;
+    if (target === null || target < 0 || target >= ids.length) return;
+    event.preventDefault();
+    onReorder(moveItem(ids, index, target));
+  };
+
+  const dragStyle = (index: number): CSSProperties | undefined => {
+    if (!drag) return undefined;
+    if (index === drag.from) {
+      return { transform: `translateY(${drag.offset}px) scale(1.02)`, transition: "none", zIndex: 5, position: "relative" };
+    }
+    if (drag.from < drag.to && index > drag.from && index <= drag.to) return { transform: `translateY(${-drag.span}px)` };
+    if (drag.from > drag.to && index >= drag.to && index < drag.from) return { transform: `translateY(${drag.span}px)` };
+    return undefined;
+  };
 
   return (
     <>
@@ -112,8 +181,8 @@ export function WeekView({
         </header>
 
         {dayChores.length ? (
-          <ul className="task-list">
-            {dayChores.map((chore) => {
+          <ul className={`task-list${drag ? " dragging" : ""}`} ref={listRef}>
+            {dayChores.map((chore, index) => {
               const status = statusOf(chore, selected.date);
               const assignee = store.members.find((member) => member.id === chore.assignedMemberId);
               const note = chore.description.trim();
@@ -127,8 +196,8 @@ export function WeekView({
               return (
                 <li
                   key={chore.id}
-                  className={`task ${status ?? ""}`}
-                  style={{ "--task-color": chore.color } as CSSProperties}
+                  className={`task ${status ?? ""}${drag?.from === index ? " lifted" : ""}`}
+                  style={{ "--task-color": chore.color, ...dragStyle(index) } as CSSProperties}
                 >
                   <button
                     className="task-check"
@@ -161,6 +230,20 @@ export function WeekView({
                   >
                     <Trash2 size={16} />
                   </button>
+                  {dayChores.length > 1 && (
+                    <button
+                      className="task-grip"
+                      aria-label={`שינוי סדר: ${chore.title}. גררו למעלה או למטה, או השתמשו בחצים`}
+                      title="גררו כדי לשנות עדיפות"
+                      onPointerDown={(event) => startDrag(event, index)}
+                      onPointerMove={moveDrag}
+                      onPointerUp={() => endDrag(true)}
+                      onPointerCancel={() => endDrag(false)}
+                      onKeyDown={(event) => keyReorder(event, index)}
+                    >
+                      <GripVertical size={18} />
+                    </button>
+                  )}
                   {shopItems.length > 0 ? (
                     <div className="task-shopping">
                       <p className="task-shopping-head">

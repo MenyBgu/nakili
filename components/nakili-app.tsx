@@ -25,6 +25,7 @@ import {
   rememberCode,
   type ChoreDraft,
 } from "@/lib/store";
+import { reorderChores } from "@/lib/order";
 import { parseShoppingItems } from "@/lib/shopping";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Chore, CompletionStatus, HouseholdMember, NakiliStore } from "@/lib/types";
@@ -373,6 +374,24 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     }, "העדכון לא נשמר");
   };
 
+  /** Drag or keyboard reorder of one day's tasks: a higher task has a higher priority. */
+  const reorderDay = async (dayIdsInOrder: string[]) => {
+    if (!store) return;
+    const changed = reorderChores(store.chores, dayIdsInOrder);
+    if (!changed.length) return;
+    commit({
+      ...store,
+      chores: store.chores.map((chore) => changed.find((item) => item.id === chore.id) ?? chore),
+    });
+    if (!remote) return;
+    await run(async () => {
+      const results = await Promise.all(
+        changed.map((chore) => remote.from("chores").update({ sort_order: chore.sortOrder }).eq("id", chore.id)),
+      );
+      if (results.some((result) => result.error)) throw new Error("שינוי הסדר לא נשמר. נסו שוב.");
+    }, "שינוי הסדר לא נשמר");
+  };
+
   const toggleDone = (chore: Chore, date: string) => {
     if (!store) return;
     const current = completionFor(store.completions, chore.id, date)?.status;
@@ -683,6 +702,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           onDelete={(chore) => void deleteChore(chore)}
           onToggle={toggleDone}
           onSkip={toggleSkip}
+          onReorder={(ids) => void reorderDay(ids)}
         />
       ) : screen === "stats" ? (
         <StatsView store={store} />

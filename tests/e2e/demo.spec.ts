@@ -295,3 +295,33 @@ test("the shopping category gives a numbered product list", async ({ page }) => 
   const created = page.locator(".task", { hasText: "קניות לשבת" });
   await expect(created.locator(".task-shopping li")).toHaveText(["1חלב", "2ביצים", "3גבינה"]);
 });
+
+test("tasks can be dragged (or moved with the arrow keys) to change their priority", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "רק להציץ בדוגמה" }).click();
+  await page.getByRole("button", { name: /^חמישי/ }).click();
+
+  const titles = () => page.locator(".task .task-text strong").allInnerTexts();
+  expect(await titles()).toEqual(["מכונת כביסה", "קניות לבית"]);
+
+  // Drag the second task above the first by its grip.
+  const grip = page.getByRole("button", { name: /שינוי סדר: קניות לבית/ });
+  const first = await page.locator(".task").first().boundingBox();
+  const box = (await grip.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y - 30, { steps: 6 });
+  await page.mouse.move(box.x + box.width / 2, first!.y + 10, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(titles).toEqual(["קניות לבית", "מכונת כביסה"]);
+
+  // The keyboard works too: arrow down moves it back.
+  await page.getByRole("button", { name: /שינוי סדר: קניות לבית/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(titles).toEqual(["מכונת כביסה", "קניות לבית"]);
+
+  // A single task has nothing to reorder, so no grip.
+  await page.getByRole("button", { name: /^ראשון/ }).click();
+  await expect(page.locator(".task")).toHaveCount(1);
+  await expect(page.locator(".task-grip")).toHaveCount(0);
+});
