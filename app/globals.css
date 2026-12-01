@@ -2288,3 +2288,26 @@ fieldset > input[type="date"] {
     width: 24px;
   }
 }
+
+/* Recovery code: the way back into the house. */
+.recovery-nudge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+.recovery-nudge > span {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.recovery-nudge > svg {
+  flex: 0 0 auto;
+}
+
+.recovery-card {
+  border-color: #b9d8c6;
+}

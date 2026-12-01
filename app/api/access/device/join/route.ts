@@ -27,30 +27,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "המכשיר הזה כבר מחובר לבית. כדי לעבור, צאו קודם מהבית." }, { status: 409 });
     }
 
-    const token = await admin
-      .from("household_device_pairing_tokens")
-      .select("id,member_id")
-      .eq("token_hash", hashAccessCode(body.code))
-      .is("used_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
-    if (token.error || !token.data) {
-      return NextResponse.json({ error: "קוד החיבור לא נמצא או שפג תוקפו" }, { status: 404 });
-    }
+    const codeHash = hashAccessCode(body.code);
+    let memberId: string;
+    if (body.code.trim().toUpperCase().startsWith("NKR-")) {
+      // Personal recovery code: never expires and may be used again (e.g. after the phone forgot the login).
+      const recovery = await admin
+        .from("household_member_recovery_codes")
+        .select("member_id")
+        .eq("code_hash", codeHash)
+        .maybeSingle();
+      if (recovery.error || !recovery.data) {
+        return NextResponse.json({ error: "קוד השחזור לא נמצא. אולי נוצר מאז קוד חדש?" }, { status: 404 });
+      }
+      memberId = recovery.data.member_id;
+    } else {
+      const token = await admin
+        .from("household_device_pairing_tokens")
+        .select("id,member_id")
+        .eq("token_hash", codeHash)
+        .is("used_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
+      if (token.error || !token.data) {
+        return NextResponse.json({ error: "קוד החיבור לא נמצא או שפג תוקפו" }, { status: 404 });
+      }
 
-    const claimed = await admin
-      .from("household_device_pairing_tokens")
-      .update({ used_at: new Date().toISOString() })
-      .eq("id", token.data.id)
-      .is("used_at", null)
-      .select("id")
-      .maybeSingle();
-    if (claimed.error || !claimed.data) {
-      return NextResponse.json({ error: "קוד החיבור כבר נוצל. צרו קוד חדש." }, { status: 409 });
+      const claimed = await admin
+        .from("household_device_pairing_tokens")
+        .update({ used_at: new Date().toISOString() })
+        .eq("id", token.data.id)
+        .is("used_at", null)
+        .select("id")
+        .maybeSingle();
+      if (claimed.error || !claimed.data) {
+        return NextResponse.json({ error: "קוד החיבור כבר נוצל. צרו קוד חדש." }, { status: 409 });
+      }
+      memberId = token.data.member_id;
     }
 
     const device = await admin.from("household_member_devices").insert({
-      member_id: token.data.member_id,
+      member_id: memberId,
       user_id: user.id,
     });
     if (device.error) {
@@ -60,7 +76,7 @@ export async function POST(request: Request) {
     const member = await admin
       .from("household_members")
       .select("id,household_id")
-      .eq("id", token.data.member_id)
+      .eq("id", memberId)
       .single();
     if (member.error || !member.data) {
       return NextResponse.json({ error: "הבית לא נמצא" }, { status: 404 });

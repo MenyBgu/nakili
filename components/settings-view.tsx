@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, Home, LogOut, Pencil, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { Check, Copy, Download, Home, KeyRound, LogOut, Pencil, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import type { HouseholdMember, NakiliStore } from "@/lib/types";
 
@@ -48,6 +48,8 @@ export function SettingsView({
   isDemo,
   remote,
   devicePairingCode,
+  recoveryCode,
+  onCreateRecovery,
   onCreateInvite,
   onCreateDevicePairing,
   onRenameHousehold,
@@ -63,6 +65,8 @@ export function SettingsView({
   isDemo: boolean;
   remote: boolean;
   devicePairingCode: string | null;
+  recoveryCode: string | null;
+  onCreateRecovery: () => void;
   onCreateInvite: () => void;
   onCreateDevicePairing: () => void;
   onRenameHousehold: (name: string) => void;
@@ -78,6 +82,7 @@ export function SettingsView({
   const isOwner = me?.role === "owner";
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [recoveryCopied, setRecoveryCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   const code = store.household.accessCode;
   const shareText = code
@@ -185,6 +190,58 @@ export function SettingsView({
             : "מי שנוסף כאן יכול לקבל משימות."}
         </p>
       </section>
+
+      {remote && (
+        <section className="card settings-card recovery-card">
+          <h2><KeyRound size={18} /> קוד שחזור אישי</h2>
+          {recoveryCode ? (
+            <>
+              <p className="muted">
+                שמרו את הקוד במקום בטוח: בפתקים, בצילום מסך או במנהל סיסמאות. אם האפליקציה תתנתק או
+                תחליפו טלפון, בפתיחה בוחרים „חזרה לבית שלי” ומזינים אותו. הקוד לא פג ואפשר להשתמש בו שוב.
+              </p>
+              <div className="code-box">
+                <code>{recoveryCode}</code>
+              </div>
+              <div className="button-row">
+                {typeof navigator !== "undefined" && "share" in navigator && (
+                  <button
+                    className="primary-button"
+                    onClick={() => void navigator.share({
+                      title: "קוד שחזור לנקי-לי",
+                      text: `קוד השחזור האישי שלי לנקי-לי: ${recoveryCode}`,
+                    }).catch(() => undefined)}
+                  >
+                    <Share2 size={16} /> שמירה / שליחה לעצמי
+                  </button>
+                )}
+                <button
+                  className="secondary-button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(recoveryCode);
+                    setRecoveryCopied(true);
+                  }}
+                >
+                  {recoveryCopied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> העתקת קוד</>}
+                </button>
+              </div>
+              <button className="text-button" onClick={onCreateRecovery}>יצירת קוד חדש (הקודם יפסיק לעבוד)</button>
+            </>
+          ) : (
+            <>
+              <p className="muted">
+                קוד אישי שמחזיר אתכם לבית ולכל המשימות, גם אם הטלפון שכח את ההתחברות. הקוד לא פג.
+              </p>
+              <button className="primary-button" onClick={onCreateRecovery}>
+                <KeyRound size={16} /> יצירת קוד שחזור
+              </button>
+            </>
+          )}
+          <p className="muted small">
+            טיפ לאייפון: הוסיפו את נקי־לי למסך הבית (שיתוף ← „הוספה למסך הבית”), כך ההתחברות נשמרת טוב יותר.
+          </p>
+        </section>
+      )}
 
       {remote && (
         <section className="card settings-card">

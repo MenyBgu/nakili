@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BarChart3, Settings, X } from "lucide-react";
+import { ArrowRight, BarChart3, KeyRound, Settings, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AccessForm, CodeReveal, Landing, type AccessValues } from "@/components/access-screens";
@@ -19,10 +19,13 @@ import {
   downloadFile,
   fetchRemoteStore,
   forgetCode,
+  isMissingColumn,
   newId,
   normalizeStore,
   recallCode,
+  recallRecovery,
   rememberCode,
+  rememberRecovery,
   type ChoreDraft,
 } from "@/lib/store";
 import { reorderChores } from "@/lib/order";
@@ -63,6 +66,8 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
   const [sheet, setSheet] = useState<SheetState>(null);
   const [revealCode, setRevealCode] = useState<string | null>(null);
   const [devicePairingCode, setDevicePairingCode] = useState<string | null>(null);
+  const [recoveryVersion, setRecoveryVersion] = useState(0);
+  const [nudgeHidden, setNudgeHidden] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -71,11 +76,19 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
   const pendingWrites = useRef(0);
   const lastWriteAt = useRef(0);
   const missedSyncs = useRef(0);
+  const syncInFlight = useRef(false);
   const supabase = useMemo(
     () => (supabaseConfigured ? createSupabaseBrowserClient() : null),
     [supabaseConfigured],
   );
   const remote = supabase && !isDemo ? supabase : null;
+  const memberId = store?.currentMemberId;
+  const recoveryCode = useMemo(
+    () => (remote && memberId ? recallRecovery(memberId) : undefined),
+    // recoveryVersion re-reads the saved code after a new one is created.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [remote, memberId, recoveryVersion],
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -110,10 +123,18 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           }
         }
       } else {
-        try {
-          await reload();
-        } catch {
-          if (!cancelled) setError("לא הצלחנו לטעון את הבית. בדקו את החיבור ונסו לרענן.");
+        // A phone that just woke up may need a moment for the network; retry before giving up.
+        for (let attempt = 0; attempt < 3 && !cancelled; attempt += 1) {
+          try {
+            await reload();
+            break;
+          } catch {
+            if (attempt === 2) {
+              if (!cancelled) setError("לא הצלחנו לטעון את הבית. בדקו את החיבור ונסו לרענן.");
+            } else {
+              await new Promise((resolve) => window.setTimeout(resolve, 1500));
+            }
+          }
         }
       }
       if (!cancelled) setHydrated(true);
@@ -129,21 +150,22 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     if (!supabase || isDemo || !hasStore) return;
     let stopped = false;
     const sync = async () => {
-      if (stopped || document.visibilityState !== "visible") return;
+      if (stopped || document.visibilityState !== "visible" || syncInFlight.current) return;
       if (pendingWrites.current > 0 || Date.now() - lastWriteAt.current < 2500) return;
+      syncInFlight.current = true;
       try {
         const next = await fetchRemoteStore(supabase);
         if (stopped || pendingWrites.current > 0) return;
         if (!next) {
-          // Only treat this as "removed from the house" after two confirmations while online.
+          // Only after two separate confirmations that this account has no house. Never sign out
+          // here: the login is the way back in, and deleting it cannot be undone.
           missedSyncs.current += 1;
           if (missedSyncs.current >= 2 && navigator.onLine) {
             missedSyncs.current = 0;
-            await supabase.auth.signOut().catch(() => undefined);
             setStore(null);
             setScreen("week");
             setAccessMode("landing");
-            setNotice("אינכם מחוברים יותר לבית הזה. אפשר להצטרף שוב עם קוד בית או קוד חיבור.");
+            setNotice("אינכם מחוברים יותר לבית הזה. אפשר לחזור עם קוד שחזור אישי, קוד בית או קוד חיבור.");
           }
           return;
         }
@@ -152,6 +174,8 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         setStore((current) => (current && sameStore(current, next) ? current : next));
       } catch {
         // Offline or a temporary error: keep what is on screen and try again later.
+      } finally {
+        syncInFlight.current = false;
       }
     };
     const timer = window.setInterval(() => void sync(), SYNC_INTERVAL_MS);
@@ -264,22 +288,26 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     setLoading(true);
     await run(async () => {
       if (remote) {
-        const row = {
+        const legacyRow = {
           title: fields.title,
           description: fields.description,
           category: fields.category,
           icon: fields.icon,
           color: fields.color,
           assigned_member_id: fields.assignedMemberId,
-          shopping_items: fields.shoppingItems,
         };
-        const saved = existing
-          ? await remote.from("chores").update(row).eq("id", existing.id).select("id").single()
-          : await remote
-              .from("chores")
-              .insert({ ...row, household_id: store.household.id, sort_order: store.chores.length + 1 })
-              .select("id")
-              .single();
+        const row = { ...legacyRow, shopping_items: fields.shoppingItems };
+        const write = (values: Partial<typeof row>) =>
+          existing
+            ? remote.from("chores").update(values).eq("id", existing.id).select("id").single()
+            : remote
+                .from("chores")
+                .insert({ ...values, household_id: store.household.id, sort_order: store.chores.length + 1 })
+                .select("id")
+                .single();
+        let saved = await write(row);
+        // Before migration 0009 the list is still saved as text; only the checkmarks are not kept.
+        if (isMissingColumn(saved.error)) saved = await write(legacyRow);
         if (saved.error || !saved.data) throw new Error("שמירת המשימה נכשלה");
         const schedule = await remote.from("chore_schedules").upsert(
           {
@@ -425,7 +453,13 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         .from("chores")
         .update({ shopping_items: nextItems })
         .eq("id", chore.id);
-      if (result.error) throw new Error("סימון המוצר לא נשמר. נסו שוב.");
+      if (result.error) {
+        throw new Error(
+          isMissingColumn(result.error)
+            ? "כדי לשמור סימון מוצרים צריך להריץ את מיגרציה 0009 ב־Supabase."
+            : "סימון המוצר לא נשמר. נסו שוב.",
+        );
+      }
     }, "סימון המוצר לא נשמר");
   };
 
@@ -465,6 +499,24 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
       setDevicePairingCode(result.code);
       showToast("נוצר קוד חיבור למכשיר");
     }, "יצירת קוד החיבור נכשלה");
+  };
+
+  const createRecovery = async () => {
+    if (!store || !remote || !store.currentMemberId) return;
+    if (recoveryCode && !window.confirm("ליצור קוד שחזור חדש? הקוד הקודם יפסיק לעבוד.")) return;
+    const currentMember = store.currentMemberId;
+    await run(async () => {
+      const response = await fetch("/api/access/recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ householdId: store.household.id }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { code?: string; error?: string };
+      if (!response.ok || !result.code) throw new Error(result.error ?? "יצירת קוד השחזור נכשלה");
+      rememberRecovery(currentMember, result.code);
+      setRecoveryVersion((value) => value + 1);
+      showToast("נוצר קוד שחזור. שמרו אותו במקום בטוח");
+    }, "יצירת קוד השחזור נכשלה");
   };
 
   const callMembers = async (method: "POST" | "DELETE" | "PATCH", body: Record<string, string>) => {
@@ -593,7 +645,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     const message = isDemo
       ? null
       : supabase
-        ? "לצאת מהבית במכשיר הזה? כדי לחזור תצטרכו את קוד הבית."
+        ? "לצאת מהבית במכשיר הזה? כדי לחזור תצטרכו קוד שחזור אישי או את קוד הבית."
         : "לצאת? המשימות במצב המקומי יימחקו מהמכשיר הזה.";
     if (message && !window.confirm(message)) return;
     if (remote && store) {
@@ -712,6 +764,17 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         </div>
       )}
 
+      {remote && !recoveryCode && !nudgeHidden && screen === "week" && (
+        <div className="notice recovery-nudge">
+          <KeyRound size={17} aria-hidden="true" />
+          <span>שמרו קוד שחזור אישי, כדי שתמיד תוכלו לחזור לבית — גם אם הטלפון ישכח את ההתחברות.</span>
+          <button className="text-button" onClick={() => setScreen("settings")}>ליצירה</button>
+          <button className="icon-button ghost small" onClick={() => setNudgeHidden(true)} aria-label="לא עכשיו">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {screen === "week" ? (
         <WeekView
           store={store}
@@ -735,6 +798,8 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           isDemo={isDemo}
           remote={Boolean(remote)}
           devicePairingCode={devicePairingCode}
+          recoveryCode={recoveryCode ?? null}
+          onCreateRecovery={() => void createRecovery()}
           onCreateInvite={() => void createInvite()}
           onCreateDevicePairing={() => void createDevicePairing()}
           onRenameHousehold={(name) => void renameHousehold(name)}

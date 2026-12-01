@@ -53,7 +53,7 @@ export function Landing({
           </button>
           {showDevicePairing && (
             <button className="secondary-button large" onClick={() => onSelect("pair")}>
-              <Smartphone size={18} /> חיבור מכשיר נוסף
+              <Smartphone size={18} /> חזרה לבית שלי / מכשיר נוסף
             </button>
           )}
           <button className="text-button" onClick={onDemo}>רק להציץ בדוגמה</button>
@@ -98,12 +98,12 @@ export function AccessForm({
         }}
       >
         <NakiliLogo size={52} title="" />
-        <h1>{mode === "create" ? "בית חדש" : mode === "pair" ? "חיבור מכשיר נוסף" : "הצטרפות לבית"}</h1>
+        <h1>{mode === "create" ? "בית חדש" : mode === "pair" ? "חזרה לבית שלי" : "הצטרפות לבית"}</h1>
         <p className="muted">
           {mode === "create"
             ? "שני פרטים קטנים ומתחילים. תקבלו קוד בית לשיתוף עם בני הבית."
             : mode === "pair"
-              ? "במכשיר שכבר מחובר פתחו הגדרות, בחרו חיבור מכשיר נוסף והקלידו כאן את הקוד."
+              ? "הזינו את קוד השחזור האישי ששמרתם (מתחיל ב־NKR), או קוד חיבור חד־פעמי ממכשיר שכבר מחובר (מתחיל ב־NKM)."
             : "הקלידו את הקוד שקיבלתם ממי שיצר את הבית."}
         </p>
         {mode === "create" ? (
@@ -119,14 +119,14 @@ export function AccessForm({
           </label>
         ) : (
           <label>
-            {mode === "pair" ? "קוד חיבור למכשיר" : "קוד הבית"}
+            {mode === "pair" ? "קוד שחזור או קוד חיבור" : "קוד הבית"}
             <input
               autoFocus
               dir="ltr"
               className="code-input"
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
-              placeholder="NKI-XXXXXXXX-XXXXXXXX"
+              placeholder={mode === "pair" ? "NKR-XXXXX-XXXXX-XXXXX-XXXXX" : "NKI-XXXXXXXX-XXXXXXXX"}
               autoComplete="off"
               spellCheck={false}
               maxLength={32}
@@ -157,7 +157,7 @@ export function AccessForm({
         )}
         {error && <div className="notice error" role="alert">{error}</div>}
         <button className="primary-button large" type="submit" disabled={loading || !ready}>
-          {loading ? "רק רגע..." : mode === "create" ? "יצירת הבית" : mode === "pair" ? "חיבור המכשיר" : "כניסה לבית"}
+          {loading ? "רק רגע..." : mode === "create" ? "יצירת הבית" : mode === "pair" ? "חזרה לבית" : "כניסה לבית"}
         </button>
       </form>
     </main>

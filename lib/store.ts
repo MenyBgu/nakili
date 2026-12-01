@@ -213,10 +213,31 @@ function choreFromRow(chore: ChoreRow): Chore {
   };
 }
 
+const CHORE_COLUMNS =
+  "id,household_id,title,description,category,icon,color,assigned_member_id,active,sort_order,chore_schedules(frequency,weekdays,one_off_date,start_date,end_date)";
+
+/** True when Postgres/PostgREST says a column does not exist yet (a migration was not run). */
+export function isMissingColumn(error: { code?: string } | null | undefined) {
+  return Boolean(error && ["42703", "PGRST204"].includes(error.code ?? ""));
+}
+
+async function loadChores(client: SupabaseClient, householdId: string) {
+  const query = (columns: string) =>
+    client.from("chores").select(columns).eq("household_id", householdId).eq("active", true).order("sort_order");
+  const withItems = await query(`${CHORE_COLUMNS},shopping_items`);
+  // Before migration 0009 there is no shopping_items column: load without it instead of failing.
+  return isMissingColumn(withItems.error) ? query(CHORE_COLUMNS) : withItems;
+}
+
 export async function fetchRemoteStore(client: SupabaseClient): Promise<NakiliStore | null> {
   const userResult = await client.auth.getUser();
   const user = userResult.data.user;
-  if (!user) return null;
+  if (!user) {
+    // No session on this device is a real "not signed in". Any other auth error (network, an
+    // expired token that is still refreshing) is temporary and must never look like a sign-out.
+    if (!userResult.error || userResult.error.name === "AuthSessionMissingError") return null;
+    throw new Error("החיבור לחשבון לא זמין כרגע");
+  }
 
   const [directMembership, deviceLink] = await Promise.all([
     client
@@ -251,12 +272,7 @@ export async function fetchRemoteStore(client: SupabaseClient): Promise<NakiliSt
       .select("id,user_id,household_id,nickname,role")
       .eq("household_id", householdId)
       .order("joined_at"),
-    client
-      .from("chores")
-      .select("id,household_id,title,description,category,icon,color,assigned_member_id,shopping_items,active,sort_order,chore_schedules(frequency,weekdays,one_off_date,start_date,end_date)")
-      .eq("household_id", householdId)
-      .eq("active", true)
-      .order("sort_order"),
+    loadChores(client, householdId),
     client
       .from("chore_completions")
       .select("id,chore_id,occurrence_date,status,completed_by,completed_at")
@@ -282,7 +298,7 @@ export async function fetchRemoteStore(client: SupabaseClient): Promise<NakiliSt
       nickname: member.nickname,
       role: member.role,
     })),
-    chores: ((chores.data ?? []) as ChoreRow[]).map(choreFromRow),
+    chores: ((chores.data ?? []) as unknown as ChoreRow[]).map(choreFromRow),
     completions: (completions.data ?? []).map((completion) => ({
       id: completion.id,
       choreId: completion.chore_id,
@@ -307,6 +323,17 @@ export function recallCode(householdId: string) {
 
 export function forgetCode(householdId: string) {
   localStorage.removeItem(codeKey(householdId));
+}
+
+const recoveryKey = (memberId: string) => `nakili:recovery:${memberId}`;
+
+/** The personal recovery code is also kept on this device, so it can be shown again in settings. */
+export function rememberRecovery(memberId: string, code: string) {
+  localStorage.setItem(recoveryKey(memberId), code);
+}
+
+export function recallRecovery(memberId: string) {
+  return typeof window === "undefined" ? undefined : localStorage.getItem(recoveryKey(memberId)) ?? undefined;
 }
 
 export function downloadFile(filename: string, content: string, type: string) {

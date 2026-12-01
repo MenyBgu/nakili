@@ -20,6 +20,12 @@ export function createDevicePairingCode() {
   return `NKM-${value.slice(0, 8)}-${value.slice(8, 16)}`;
 }
 
+/** A personal recovery code: 80 random bits, so guessing one is not practical. */
+export function createRecoveryCode() {
+  const value = randomBytes(10).toString("hex").toUpperCase();
+  return `NKR-${value.slice(0, 5)}-${value.slice(5, 10)}-${value.slice(10, 15)}-${value.slice(15, 20)}`;
+}
+
 export function errorResponse(caught: unknown) {
   const message = caught instanceof z.ZodError
     ? "נא למלא את כל השדות כראוי"
