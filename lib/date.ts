@@ -49,6 +49,13 @@ export function weekDays(date: Date, household: Pick<Household, "weekStart">): W
   });
 }
 
+/** Which day to show after moving to another week: today if it is in that week, else the week's first day. */
+export function defaultDayForWeek(date: Date, household: Pick<Household, "weekStart">, today = new Date()) {
+  const days = weekDays(date, household);
+  const todayKey = localDate(today);
+  return days.find((day) => day.date === todayKey)?.date ?? days[0].date;
+}
+
 export function shiftWeek(date: Date, amount: number) {
   return addDays(date, amount * 7);
 }

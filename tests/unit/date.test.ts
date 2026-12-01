@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   completionFor,
+  defaultDayForWeek,
   choresForDate,
   isChoreScheduled,
   weekDays,
@@ -113,5 +114,20 @@ describe("weekly planner dates", () => {
     };
     expect(completionFor([completion], "weekly", "2026-11-23")).toEqual(completion);
     expect(completionFor([completion], "weekly", "2026-11-26")).toBeUndefined();
+  });
+});
+
+describe("defaultDayForWeek", () => {
+  const today = new Date(2026, 11, 1, 12); // Tue 1 Dec 2026, week Sun 29 Nov - Sat 5 Dec
+  it("is today when the week contains today", () => {
+    expect(defaultDayForWeek(new Date(2026, 11, 4), household, today)).toBe("2026-12-01");
+    expect(defaultDayForWeek(today, household, today)).toBe("2026-12-01");
+  });
+  it("is the first day of any other week", () => {
+    expect(defaultDayForWeek(new Date(2026, 11, 8), household, today)).toBe("2026-12-06");
+    expect(defaultDayForWeek(new Date(2026, 10, 25), household, today)).toBe("2026-11-22");
+  });
+  it("respects a Monday week start", () => {
+    expect(defaultDayForWeek(new Date(2026, 11, 8), { weekStart: 1 }, today)).toBe("2026-12-07");
   });
 });

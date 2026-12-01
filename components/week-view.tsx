@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, StickyNote, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, StickyNote, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { choresForDate, completionFor, formatWeekTitle, parseLocalDate, weekDays } from "@/lib/date";
 import { moveItem } from "@/lib/order";
@@ -215,11 +215,12 @@ export function WeekView({
                   </button>
                   {status === "skipped" ? (
                     <button className="task-skip" onClick={() => onSkip(chore, selected.date)} aria-label={`ביטול דילוג: ${chore.title}`}>
-                      <Undo2 size={15} /> ביטול
+                      <Undo2 size={15} aria-hidden="true" /> <span className="task-skip-label">ביטול</span>
                     </button>
                   ) : status !== "completed" && (
                     <button className="task-skip" onClick={() => onSkip(chore, selected.date)} aria-label={`דילוג על ${chore.title}`}>
-                      דילוג
+                      <SkipForward size={15} aria-hidden="true" />
+                      <span className="task-skip-label">דילוג</span>
                     </button>
                   )}
                   <button

@@ -10,7 +10,7 @@ import { SettingsView } from "@/components/settings-view";
 import { StatsView } from "@/components/stats-view";
 import { WeekView } from "@/components/week-view";
 import { demoStore } from "@/lib/demo-data";
-import { choresForDate, completionFor, localDate, parseLocalDate, shiftWeek, weekDays } from "@/lib/date";
+import { choresForDate, completionFor, defaultDayForWeek, localDate, shiftWeek, weekDays } from "@/lib/date";
 import {
   STORAGE_KEY,
   clone,
@@ -583,14 +583,11 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
   };
 
   const shift = (amount: number) => {
-    if (amount === 0) {
-      setWeekDate(new Date());
-      setSelectedDate(localDate());
-      return;
-    }
-    const nextWeek = shiftWeek(weekDate, amount);
+    const household = { weekStart: store?.household.weekStart ?? 0 } as const;
+    // Back to this week: today. Any other week: that week's first day.
+    const nextWeek = amount === 0 ? new Date() : shiftWeek(weekDate, amount);
     setWeekDate(nextWeek);
-    setSelectedDate(localDate(shiftWeek(parseLocalDate(selectedDate), amount)));
+    setSelectedDate(defaultDayForWeek(nextWeek, household));
   };
 
   if (!hydrated) {

@@ -325,3 +325,41 @@ test("tasks can be dragged (or moved with the arrow keys) to change their priori
   await expect(page.locator(".task")).toHaveCount(1);
   await expect(page.locator(".task-grip")).toHaveCount(0);
 });
+
+test("moving between weeks starts on the first day, and coming back lands on today", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "רק להציץ בדוגמה" }).click();
+  const selectedChip = page.locator(".day-chip[aria-pressed='true']");
+  await expect(selectedChip).toHaveClass(/today/);
+
+  await page.getByRole("button", { name: "שבוע הבא" }).click();
+  await expect(selectedChip).toHaveCount(1);
+  await expect(selectedChip).not.toHaveClass(/today/);
+  await expect(selectedChip.locator(".day-chip-label")).toHaveText("א׳");
+
+  await page.getByRole("button", { name: "שבוע הבא" }).click();
+  await expect(selectedChip.locator(".day-chip-label")).toHaveText("א׳");
+
+  await page.getByRole("button", { name: "שבוע קודם" }).click();
+  await page.getByRole("button", { name: "שבוע קודם" }).click();
+  await expect(selectedChip).toHaveClass(/today/);
+
+  await page.getByRole("button", { name: "שבוע קודם" }).click();
+  await expect(selectedChip.locator(".day-chip-label")).toHaveText("א׳");
+  await page.getByRole("button", { name: "חזרה להיום" }).click();
+  await expect(selectedChip).toHaveClass(/today/);
+});
+
+test("long task titles wrap instead of being cut off on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "רק להציץ בדוגמה" }).click();
+  await page.getByRole("button", { name: "הוספת משימה", exact: false }).first().click();
+  await page.getByLabel("מה צריך לעשות?").fill("לסגור את הסולארי ולחכות לטכנאי שיגיע לבדוק");
+  await page.getByRole("button", { name: "שמירה" }).click();
+  const title = page.locator(".task", { hasText: "לסגור את הסולארי" }).locator(".task-text strong");
+  await expect(title).toBeVisible();
+  const clipped = await title.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  expect(clipped).toBe(false);
+  expect(await title.evaluate((el) => el.clientHeight)).toBeGreaterThan(30); // more than one line
+});
