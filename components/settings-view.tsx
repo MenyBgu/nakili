@@ -86,7 +86,7 @@ export function SettingsView({
   const [copied, setCopied] = useState(false);
   const code = store.household.accessCode;
   const shareText = code
-    ? `מצטרפים לבית "${store.household.name}" בנקי-לי: פותחים את ${typeof window !== "undefined" ? window.location.origin : ""}, בוחרים "יש לי קוד בית" ומקלידים: ${code}`
+    ? `מצטרפים לבית "${store.household.name}" בארגני-לי: פותחים את ${typeof window !== "undefined" ? window.location.origin : ""}, בוחרים "יש לי קוד בית" ומקלידים: ${code}`
     : "";
 
   return (
@@ -208,8 +208,8 @@ export function SettingsView({
                   <button
                     className="primary-button"
                     onClick={() => void navigator.share({
-                      title: "קוד שחזור לנקי-לי",
-                      text: `קוד השחזור האישי שלי לנקי-לי: ${recoveryCode}`,
+                      title: "קוד שחזור לארגני-לי",
+                      text: `קוד השחזור האישי שלי לארגני-לי: ${recoveryCode}`,
                     }).catch(() => undefined)}
                   >
                     <Share2 size={16} /> שמירה / שליחה לעצמי
@@ -259,8 +259,8 @@ export function SettingsView({
                   <button
                     className="primary-button"
                     onClick={() => void navigator.share({
-                      title: "חיבור מכשיר לנקי-לי",
-                      text: `קוד חיבור מכשיר לנקי-לי: ${devicePairingCode}`,
+                      title: "חיבור מכשיר לארגני-לי",
+                      text: `קוד חיבור מכשיר לארגני-לי: ${devicePairingCode}`,
                     }).catch(() => undefined)}
                   >
                     <Share2 size={16} /> שליחת קוד
@@ -303,7 +303,7 @@ export function SettingsView({
                 {typeof navigator !== "undefined" && "share" in navigator && (
                   <button
                     className="primary-button"
-                    onClick={() => void navigator.share({ title: "נקי-לי", text: shareText }).catch(() => undefined)}
+                    onClick={() => void navigator.share({ title: "ארגני-לי", text: shareText }).catch(() => undefined)}
                   >
                     <Share2 size={16} /> שליחת הזמנה
                   </button>

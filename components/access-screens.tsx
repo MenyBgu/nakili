@@ -29,11 +29,11 @@ export function Landing({
         {notice && <div className="notice" role="status">{notice}</div>}
         <div className="hero-brand">
           <NakiliLogo size={64} title="" />
-          <strong>נקי-לי</strong>
+          <strong>ארגני-לי</strong>
         </div>
         <h1 id="landing-title">הבית מסודר,<br />בלי לזכור הכול.</h1>
         <p className="hero-copy">
-          ניקיון, סידורים וארגון — בוחרים באילו ימים, ומסמנים כשסיימתם.
+          קניות, סידורים, ניקיון ותחזוקה — בוחרים באילו ימים, ומסמנים כשסיימתם.
         </p>
         <div className="hero-preview" aria-hidden="true">
           {previewTasks.map((task) => (

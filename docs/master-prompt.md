@@ -3,7 +3,7 @@
 Use this prompt when asking an agent to continue work on Nakili:
 
 ```text
-You are working on Nakili (נקי-לי), a small Hebrew RTL web app for planning
+You are working on ארגני-לי (Argeni-Li, repo `nakili`), a small Hebrew RTL web app for planning
 household tasks: cleaning, errands, organization and maintenance.
 
 Product goal:

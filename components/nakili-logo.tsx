@@ -7,22 +7,28 @@ type NakiliLogoProps = {
 
 const shapes = {
   regular: {
-    house: "M120 250 256 136l136 114v118a40 40 0 0 1-40 40H160a40 40 0 0 1-40-40Z",
-    houseStroke: 30,
-    check: "m192 300 44 44 88-92",
-    checkStroke: 34,
-    sparkle: "M396 74c7 30 17 40 47 47-30 7-40 17-47 47-7-30-17-40-47-47 30-7 40-17 47-47Z",
+    house: "M118 244 256 124l138 120v124a36 36 0 0 1-36 36H154a36 36 0 0 1-36-36Z",
+    houseStroke: 28,
+    check: "m180 264 26 26 50-52",
+    checkStroke: 30,
+    topBar: "M282 266h52",
+    bottomBar: "M184 334h144",
+    barStroke: 26,
+    sparkle: "M404 74c6 24 14 32 38 38-24 6-32 14-38 38-6-24-14-32-38-38 24-6 32-14 38-38Z",
   },
   bold: {
-    house: "M104 252 256 126l152 126v124a40 40 0 0 1-40 40H144a40 40 0 0 1-40-40Z",
-    houseStroke: 44,
-    check: "m180 302 50 50 104-108",
-    checkStroke: 50,
-    sparkle: "M410 52c8 36 20 48 56 56-36 8-48 20-56 56-8-36-20-48-56-56 36-8 48-20 56-56Z",
+    house: "M108 246 256 120l148 126v126a38 38 0 0 1-38 38H146a38 38 0 0 1-38-38Z",
+    houseStroke: 38,
+    check: "m174 268 28 28 54-56",
+    checkStroke: 40,
+    topBar: "M284 270h54",
+    bottomBar: "M180 344h152",
+    barStroke: 34,
+    sparkle: "M408 62c7 30 17 40 46 46-29 7-39 17-46 46-7-29-17-39-46-46 29-6 39-16 46-46Z",
   },
 };
 
-export function NakiliLogo({ size = 46, title = "נקי-לי" }: NakiliLogoProps) {
+export function NakiliLogo({ size = 46, title = "ארגני-לי" }: NakiliLogoProps) {
   const id = useId().replace(/:/g, "");
   const shape = size >= 64 ? shapes.regular : shapes.bold;
   return (
@@ -36,14 +42,15 @@ export function NakiliLogo({ size = 46, title = "נקי-לי" }: NakiliLogoProps
       focusable="false"
     >
       <defs>
-        <linearGradient id={`${id}-bg`} x1="60" y1="20" x2="452" y2="492" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#4DB38D" />
-          <stop offset=".52" stopColor="#2C7A62" />
-          <stop offset="1" stopColor="#174536" />
+        <linearGradient id={`${id}-bg`} x1="56" y1="16" x2="456" y2="496" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#337D62" />
+          <stop offset=".5" stopColor="#1D5240" />
+          <stop offset="1" stopColor="#0D2B21" />
         </linearGradient>
-        <linearGradient id={`${id}-gold`} x1="190" y1="250" x2="330" y2="370" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FFE3A3" />
-          <stop offset="1" stopColor="#F2AE45" />
+        <linearGradient id={`${id}-gold`} x1="170" y1="220" x2="350" y2="360" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFF0C2" />
+          <stop offset=".55" stopColor="#E9C26B" />
+          <stop offset="1" stopColor="#C89B3C" />
         </linearGradient>
         <radialGradient
           id={`${id}-glow`}
@@ -51,16 +58,29 @@ export function NakiliLogo({ size = 46, title = "נקי-לי" }: NakiliLogoProps
           cy="0"
           r="1"
           gradientUnits="userSpaceOnUse"
-          gradientTransform="translate(150 96) rotate(50) scale(330)"
+          gradientTransform="translate(142 88) rotate(48) scale(340)"
         >
-          <stop stopColor="#fff" stopOpacity=".22" />
+          <stop stopColor="#fff" stopOpacity=".18" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
       </defs>
       <rect width="512" height="512" rx="118" fill={`url(#${id}-bg)`} />
       <rect width="512" height="512" rx="118" fill={`url(#${id}-glow)`} />
-      <path d={shape.house} fill="#fff" fillOpacity=".12" />
-      <path d={shape.house} fill="none" stroke="#F7FCF8" strokeWidth={shape.houseStroke} strokeLinejoin="round" />
+      {shape === shapes.regular && (
+        <rect
+          x="14"
+          y="14"
+          width="484"
+          height="484"
+          rx="106"
+          fill="none"
+          stroke={`url(#${id}-gold)`}
+          strokeOpacity=".22"
+          strokeWidth="3"
+        />
+      )}
+      <path d={shape.house} fill="#fff" fillOpacity=".08" />
+      <path d={shape.house} fill="none" stroke="#F6FBF7" strokeWidth={shape.houseStroke} strokeLinejoin="round" />
       <path
         d={shape.check}
         fill="none"
@@ -69,8 +89,23 @@ export function NakiliLogo({ size = 46, title = "נקי-לי" }: NakiliLogoProps
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d={shape.sparkle} fill="#FFE3A3" />
-      {shape === shapes.regular && <circle cx="440" cy="190" r="11" fill="#FFE3A3" fillOpacity=".75" />}
+      <path
+        d={shape.topBar}
+        fill="none"
+        stroke="#F6FBF7"
+        strokeOpacity=".92"
+        strokeWidth={shape.barStroke}
+        strokeLinecap="round"
+      />
+      <path
+        d={shape.bottomBar}
+        fill="none"
+        stroke="#F6FBF7"
+        strokeOpacity=".58"
+        strokeWidth={shape.barStroke}
+        strokeLinecap="round"
+      />
+      <path d={shape.sparkle} fill={`url(#${id}-gold)`} />
     </svg>
   );
 }

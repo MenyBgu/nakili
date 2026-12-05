@@ -2,29 +2,29 @@ import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
-const description = "ניקיון, סידורים וארגון לכל בני הבית, בשבוע אחד ברור.";
+const description = "ניהול בית, קניות, סידורים וניקיון לכל בני הבית, בשבוע אחד ברור.";
 const metadataBase = new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase,
-  title: "נקי-לי | ניהול משימות לבית",
+  title: "ארגני-לי | ארגון ומשימות לבית",
   description,
-  applicationName: "נקי-לי",
+  applicationName: "ארגני-לי",
   appleWebApp: {
     capable: true,
-    title: "נקי-לי",
+    title: "ארגני-לי",
     statusBarStyle: "default",
   },
   openGraph: {
-    title: "נקי-לי — הבית מסודר, בלי לזכור הכול",
+    title: "ארגני-לי — הבית מסודר, בלי לזכור הכול",
     description,
-    siteName: "נקי-לי",
+    siteName: "ארגני-לי",
     locale: "he_IL",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "נקי-לי — הבית מסודר, בלי לזכור הכול",
+    title: "ארגני-לי — הבית מסודר, בלי לזכור הכול",
     description,
   },
 };

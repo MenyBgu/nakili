@@ -1,23 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="60" y1="20" x2="452" y2="492" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4DB38D"/>
-      <stop offset=".52" stop-color="#2C7A62"/>
-      <stop offset="1" stop-color="#174536"/>
+    <linearGradient id="bg" x1="56" y1="16" x2="456" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#337D62"/>
+      <stop offset=".5" stop-color="#1D5240"/>
+      <stop offset="1" stop-color="#0D2B21"/>
     </linearGradient>
-    <linearGradient id="gold" x1="190" y1="250" x2="330" y2="370" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFE3A3"/>
-      <stop offset="1" stop-color="#F2AE45"/>
+    <linearGradient id="gold" x1="170" y1="220" x2="350" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0C2"/>
+      <stop offset=".55" stop-color="#E9C26B"/>
+      <stop offset="1" stop-color="#C89B3C"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 96) rotate(50) scale(330)">
-      <stop stop-color="#fff" stop-opacity=".22"/>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(142 88) rotate(48) scale(340)">
+      <stop stop-color="#fff" stop-opacity=".18"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="118" fill="url(#bg)"/>
   <rect width="512" height="512" rx="118" fill="url(#glow)"/>
-  <path d="M104 252 256 126l152 126v124a40 40 0 0 1-40 40H144a40 40 0 0 1-40-40Z" fill="#fff" fill-opacity=".12"/>
-  <path d="M104 252 256 126l152 126v124a40 40 0 0 1-40 40H144a40 40 0 0 1-40-40Z" fill="none" stroke="#F7FCF8" stroke-width="44" stroke-linejoin="round"/>
-  <path d="m180 302 50 50 104-108" fill="none" stroke="url(#gold)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M410 52c8 36 20 48 56 56-36 8-48 20-56 56-8-36-20-48-56-56 36-8 48-20 56-56Z" fill="#FFE3A3"/>
-  </svg>
+  <path d="M108 246 256 120l148 126v126a38 38 0 0 1-38 38H146a38 38 0 0 1-38-38Z" fill="#fff" fill-opacity=".08"/>
+  <path d="M108 246 256 120l148 126v126a38 38 0 0 1-38 38H146a38 38 0 0 1-38-38Z" fill="none" stroke="#F6FBF7" stroke-width="38" stroke-linejoin="round"/>
+  <path d="m174 268 28 28 54-56" fill="none" stroke="url(#gold)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M284 270h54" fill="none" stroke="#F6FBF7" stroke-opacity=".92" stroke-width="34" stroke-linecap="round"/>
+  <path d="M180 344h152" fill="none" stroke="#F6FBF7" stroke-opacity=".58" stroke-width="34" stroke-linecap="round"/>
+  <path d="M408 62c7 30 17 40 46 46-29 7-39 17-46 46-7-29-17-39-46-46 29-6 39-16 46-46Z" fill="url(#gold)"/>
+</svg>

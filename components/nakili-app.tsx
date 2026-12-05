@@ -620,7 +620,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     if (formatName === "json") {
       const { household, members, chores, completions } = store;
       downloadFile(
-        "nakili-backup.json",
+        "argenili-backup.json",
         JSON.stringify({ household: { ...household, accessCode: undefined }, members, chores, completions }, null, 2),
         "application/json",
       );
@@ -638,7 +638,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         );
       });
     });
-    downloadFile("nakili-week.csv", `\uFEFF${rows.join("\n")}`, "text/csv;charset=utf-8");
+    downloadFile("argenili-week.csv", `\uFEFF${rows.join("\n")}`, "text/csv;charset=utf-8");
   };
 
   const signOut = async () => {
@@ -718,7 +718,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         <div className="brand">
           <NakiliLogo size={40} title="" />
           <span>
-            <strong>נקי-לי</strong>
+            <strong>ארגני-לי</strong>
             <small>{isDemo ? "בית לדוגמה" : store.household.name}</small>
           </span>
         </div>
