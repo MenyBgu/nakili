@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, StickyNote, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, GripVertical, Plus, ShoppingBasket, StickyNote, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { choresForDate, completionFor, formatWeekTitle, parseLocalDate, weekDays } from "@/lib/date";
 import { moveItem } from "@/lib/order";
@@ -9,7 +9,7 @@ import { categoryMeta } from "@/lib/store";
 import type { Chore, NakiliStore } from "@/lib/types";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
-import { HouseholdCalendar } from "@/components/household-calendar";
+import { HouseholdCalendar, dayCalendarEvents, useHouseholdCalendar } from "@/components/household-calendar";
 
 const SHOPPING_PREVIEW = 5;
 
@@ -51,6 +51,12 @@ export function WeekView({
   const [drag, setDrag] = useState<{ from: number; to: number; offset: number; span: number } | null>(null);
   const latestDrag = useRef(drag);
   const days = weekDays(weekDate, store.household);
+  const calendar = useHouseholdCalendar({
+    enabled: calendarEnabled,
+    householdId: store.household.id,
+    memberId: store.currentMemberId,
+    weekStart: days[0].date,
+  });
   const isCurrentWeek = days.some((day) => day.isToday);
   const selected = days.find((day) => day.date === selectedDate) ?? days[0];
   const dayChores = choresForDate(store.chores, selected.date);
@@ -158,14 +164,20 @@ export function WeekView({
           const chores = choresForDate(store.chores, day.date);
           const open = chores.filter((chore) => !statusOf(chore, day.date)).length;
           const allDone = chores.length > 0 && open === 0;
+          const busy = dayCalendarEvents(calendar, day.date, store.household.timezone, store.members).length;
           return (
             <button
               key={day.date}
               className={`day-chip ${day.date === selected.date ? "selected" : ""} ${day.isToday ? "today" : ""}`}
               onClick={() => onSelectDate(day.date)}
               aria-pressed={day.date === selected.date}
-              aria-label={`${day.label} ${day.dayNumber}, ${chores.length} משימות`}
+              aria-label={`${day.label} ${day.dayNumber}, ${chores.length} משימות${busy ? `, ${busy} ביומן` : ""}`}
             >
+              {busy > 0 && (
+                <span className="day-chip-calendar" aria-hidden="true">
+                  <CalendarDays size={9} strokeWidth={3} />{busy}
+                </span>
+              )}
               <span className="day-chip-label">{day.shortLabel}</span>
               <span className="day-chip-number">{day.dayNumber}</span>
               <span className={`day-chip-dot ${allDone ? "done" : open ? "open" : ""}`}>
@@ -184,6 +196,15 @@ export function WeekView({
           </h2>
           {dayChores.length > 0 && <span className="muted small">{doneCount} מתוך {dayChores.length} בוצעו</span>}
         </header>
+
+        {calendarEnabled && (
+          <HouseholdCalendar
+            week={calendar}
+            day={selected.date}
+            timezone={store.household.timezone}
+            members={store.members}
+          />
+        )}
 
         {dayChores.length ? (
           <ul className={`task-list${drag ? " dragging" : ""}`} ref={listRef}>
@@ -314,17 +335,6 @@ export function WeekView({
           <span>{selected.isToday ? "הוספת משימה להיום" : `הוספת משימה ליום ${selected.label}`}</span>
         </button>
       </section>
-
-      {calendarEnabled && (
-        <HouseholdCalendar
-          householdId={store.household.id}
-          memberId={store.currentMemberId}
-          weekStart={days[0].date}
-          day={selected.date}
-          timezone={store.household.timezone}
-          members={store.members}
-        />
-      )}
 
       <button className="fab" onClick={() => onAdd(selected.date)} aria-label="הוספת משימה">
         <Plus size={26} />

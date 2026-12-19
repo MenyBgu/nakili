@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AccessForm, CodeReveal, GoogleWelcome, Landing, isPersonalCode, type AccessValues } from "@/components/access-screens";
 import type { GoogleUser } from "@/components/google-account";
+import { forgetCalendarCache } from "@/components/household-calendar";
 import { ChoreSheet } from "@/components/chore-sheet";
 import { NakiliLogo } from "@/components/nakili-logo";
 import { SettingsView } from "@/components/settings-view";
@@ -218,6 +219,7 @@ export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }:
           missedSyncs.current += 1;
           if (missedSyncs.current >= 2 && navigator.onLine) {
             missedSyncs.current = 0;
+            forgetCalendarCache();
             setStore(null);
             setScreen("week");
             setAccessMode("landing");
@@ -715,6 +717,7 @@ export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }:
         return;
       }
       forgetCode(store.household.id);
+      forgetCalendarCache();
     }
     commit(null, !supabaseConfigured && !isDemo);
     if (!isDemo) setGoogleAccount(null);

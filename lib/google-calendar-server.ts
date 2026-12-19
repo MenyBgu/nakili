@@ -187,7 +187,8 @@ export async function readGoogleWeek(token: string, row: CalendarConnection, tim
   }
   if (!row.calendar_id) return [];
   // Sharing a title is allowed only while this is still the member's own calendar.
-  if (!await ownsCalendar(token, row.calendar_id)) throw new GoogleCalendarError(true);
+  const owned = ownsCalendar(token, row.calendar_id);
+  owned.catch(() => undefined);
   const results: CalendarEvent[] = [];
   let pageToken: string | undefined;
   for (let count = 0; count < 4; count += 1) {
@@ -198,7 +199,9 @@ export async function readGoogleWeek(token: string, row: CalendarConnection, tim
       .parse(await calendarRequest(token, `calendars/${encodeURIComponent(row.calendar_id)}/events?${params}`));
     results.push(...page.items.flatMap((item) => normalizeGoogleEvent(item, row.member_id) ?? []));
     pageToken = page.nextPageToken;
-    if (!pageToken) return results;
+    if (!pageToken) break;
   }
-  throw new GoogleCalendarError();
+  if (!await owned) throw new GoogleCalendarError(true);
+  if (pageToken) throw new GoogleCalendarError();
+  return results;
 }
