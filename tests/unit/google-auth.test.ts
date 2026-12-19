@@ -54,6 +54,13 @@ describe("optional Google identity", () => {
     expect(response.cookies.get("argenili-google-intent")?.secure).toBe(true);
   });
 
+  it("reports a disabled linking setting instead of a generic login failure", async () => {
+    mocks.linkIdentity.mockResolvedValue({ data: { url: null }, error: { code: "manual_linking_disabled" } });
+    expect((await POST(start("link"))).headers.get("location")).toBe(`${origin}/?account=linking-disabled`);
+    mocks.linkIdentity.mockResolvedValue({ data: { url: null }, error: { code: "unexpected" } });
+    expect((await POST(start("link"))).headers.get("location")).toBe(`${origin}/?account=link-failed`);
+  });
+
   it("blocks account switching while an existing household session is active", async () => {
     const response = await POST(start("login"));
     expect(response.headers.get("location")).toBe(`${origin}/?account=use-link`);

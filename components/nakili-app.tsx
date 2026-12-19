@@ -150,7 +150,7 @@ export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }:
             url.searchParams.delete("calendar");
             window.history.replaceState(window.history.state, "", url);
           }
-          if (next && (calendar || account === "linked" || account === "link-failed" || account === "use-link")) {
+          if (next && (calendar || account === "linked" || account === "link-failed" || account === "linking-disabled" || account === "use-link")) {
             setScreen("settings");
           }
           if (account === "linked" && next) showToast("חשבון Google קושר לבית הזה.");
@@ -158,10 +158,12 @@ export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }:
             setNotice("נכנסתם עם Google, אבל החשבון הזה עוד לא משויך לבית. אפשר לחזור עם קוד שחזור או להצטרף עם קוד בית.");
           }
           if (account === "use-link" && next) showToast("כדי לשמור על הגישה לבית, קשרו את Google כאן בהגדרות.");
-          if (account === "failed" || account === "link-failed") {
-            const message = account === "link-failed"
-              ? "קישור Google לא הושלם. אם החשבון כבר מקושר למשתמש אחר, נסו חשבון אחר."
-              : "הכניסה עם Google לא הושלמה. נסו שוב או חזרו עם קוד.";
+          if (account === "failed" || account === "link-failed" || account === "linking-disabled") {
+            const message = account === "linking-disabled"
+              ? "קישור חשבונות עדיין כבוי בהגדרות השרת. אחרי שיופעל, אפשר לנסות שוב."
+              : account === "link-failed"
+                ? "קישור Google לא הושלם. אם החשבון כבר מקושר למשתמש אחר, נסו חשבון אחר."
+                : "הכניסה עם Google לא הושלמה. נסו שוב או חזרו עם קוד.";
             if (next) setError(message);
             else setNotice(message);
           }
