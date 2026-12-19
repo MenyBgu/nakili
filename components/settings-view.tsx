@@ -3,6 +3,8 @@
 import { Check, Copy, Download, Home, KeyRound, LogOut, Pencil, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import type { HouseholdMember, NakiliStore } from "@/lib/types";
+import { GoogleAccountSettings } from "@/components/google-account";
+import { CalendarSettings } from "@/components/calendar-settings";
 
 function InlineEdit({
   label,
@@ -47,6 +49,8 @@ export function SettingsView({
   store,
   isDemo,
   remote,
+  googleSignIn,
+  calendarEnabled,
   devicePairingCode,
   recoveryCode,
   onCreateRecovery,
@@ -64,6 +68,8 @@ export function SettingsView({
   store: NakiliStore;
   isDemo: boolean;
   remote: boolean;
+  googleSignIn: boolean;
+  calendarEnabled: boolean;
   devicePairingCode: string | null;
   recoveryCode: string | null;
   onCreateRecovery: () => void;
@@ -92,6 +98,9 @@ export function SettingsView({
   return (
     <div className="settings">
       <h1>הגדרות</h1>
+
+      {remote && googleSignIn && <GoogleAccountSettings />}
+      {remote && calendarEnabled && <CalendarSettings key={store.currentMemberId} householdId={store.household.id} />}
 
       <section className="card settings-card">
         <h2><Home size={18} /> הבית</h2>

@@ -9,6 +9,7 @@ import { categoryMeta } from "@/lib/store";
 import type { Chore, NakiliStore } from "@/lib/types";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
+import { HouseholdCalendar } from "@/components/household-calendar";
 
 const SHOPPING_PREVIEW = 5;
 
@@ -16,6 +17,7 @@ export function WeekView({
   store,
   weekDate,
   selectedDate,
+  calendarEnabled,
   onSelectDate,
   onShift,
   onAdd,
@@ -29,6 +31,7 @@ export function WeekView({
   store: NakiliStore;
   weekDate: Date;
   selectedDate: string;
+  calendarEnabled: boolean;
   onSelectDate: (date: string) => void;
   onShift: (amount: number) => void;
   onAdd: (date: string) => void;
@@ -311,6 +314,17 @@ export function WeekView({
           <span>{selected.isToday ? "הוספת משימה להיום" : `הוספת משימה ליום ${selected.label}`}</span>
         </button>
       </section>
+
+      {calendarEnabled && (
+        <HouseholdCalendar
+          householdId={store.household.id}
+          memberId={store.currentMemberId}
+          weekStart={days[0].date}
+          day={selected.date}
+          timezone={store.household.timezone}
+          members={store.members}
+        />
+      )}
 
       <button className="fab" onClick={() => onAdd(selected.date)} aria-label="הוספת משימה">
         <Plus size={26} />

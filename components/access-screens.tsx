@@ -3,6 +3,7 @@
 import { ArrowRight, Check, Copy, KeyRound, Plus, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { NakiliLogo } from "@/components/nakili-logo";
+import { GoogleAccountButton } from "@/components/google-account";
 
 export type AccessValues = { name: string; nickname: string; code: string; includeExamples: boolean };
 
@@ -16,11 +17,13 @@ export function Landing({
   onSelect,
   onDemo,
   showDevicePairing,
+  googleSignIn,
   notice,
 }: {
   onSelect: (mode: "create" | "join" | "pair") => void;
   onDemo: () => void;
   showDevicePairing: boolean;
+  googleSignIn?: boolean;
   notice?: string;
 }) {
   return (
@@ -56,9 +59,10 @@ export function Landing({
               <Smartphone size={18} /> חזרה לבית שלי / מכשיר נוסף
             </button>
           )}
+          {googleSignIn && <GoogleAccountButton mode="login" />}
           <button className="text-button" onClick={onDemo}>רק להציץ בדוגמה</button>
         </div>
-        <p className="privacy-note">בלי הרשמה ובלי פרטים אישיים. רק קוד בית פרטי.</p>
+        <p className="privacy-note">אפשר להתחיל עם קוד בית פרטי, בלי לפתוח חשבון.</p>
       </section>
     </main>
   );

@@ -17,6 +17,8 @@
 - מצב מקומי מלא ללא חשבונות, כדי להריץ את הפרויקט מיד.
 - Supabase Anonymous Auth, Postgres ו־RLS במצב Production.
 - ייצוא JSON/CSV מקומי.
+- הוספה חד־פעמית של משימה ליומן Google, Apple או Outlook.
+- כניסה אופציונלית עם Google והצגת יומנים משותפים של בני הבית בהרשאת קריאה נפרדת.
 
 ## הרצה מקומית
 
@@ -36,7 +38,7 @@ npm run dev
 2. העתיקו `.env.example` ל־`.env.local`.
 3. הגדירו את כתובת הפרויקט, מפתח ה־anon ומפתח ה־service role.
 4. הריצו לפי הסדר ב־SQL Editor את `supabase/migrations/0001_initial_schema.sql`,
-   `supabase/migrations/0002_add_chore_categories.sql`, `supabase/migrations/0003_grants_and_hardening.sql`, `supabase/migrations/0004_member_profiles.sql`, `supabase/migrations/0005_chore_recurrence.sql`, `supabase/migrations/0006_device_pairing.sql`, `supabase/migrations/0007_device_nickname.sql`, `supabase/migrations/0008_shopping_list.sql` (קטגוריית קניות עם רשימה ממוספרת) `supabase/migrations/0009_shopping_item_checks.sql` (סימון מוצרים שנקנו) ו־`supabase/migrations/0010_recovery_codes.sql` (קוד שחזור אישי שלא פג).
+   `supabase/migrations/0002_add_chore_categories.sql`, `supabase/migrations/0003_grants_and_hardening.sql`, `supabase/migrations/0004_member_profiles.sql`, `supabase/migrations/0005_chore_recurrence.sql`, `supabase/migrations/0006_device_pairing.sql`, `supabase/migrations/0007_device_nickname.sql`, `supabase/migrations/0008_shopping_list.sql` (קטגוריית קניות עם רשימה ממוספרת), `supabase/migrations/0009_shopping_item_checks.sql` (סימון מוצרים שנקנו), `supabase/migrations/0010_recovery_codes.sql` (קוד שחזור אישי שלא פג) ו־`supabase/migrations/0011_google_calendars.sql` (חיבור אופציונלי ליומן).
 5. הפעילו:
 
 ```bash
@@ -45,6 +47,9 @@ npm run dev
 
 מפתח `SUPABASE_SERVICE_ROLE_KEY` משמש רק ב־Route Handlers בצד השרת. אין
 להוסיף אותו לקוד הדפדפן או למאגר.
+
+להפעלה אופציונלית של כניסה עם Google או חיבור לקריאה מ־Google Calendar, ראו
+[הוראות הגדרה ובדיקה](docs/google-setup.md).
 
 ## פריסה חינמית
 

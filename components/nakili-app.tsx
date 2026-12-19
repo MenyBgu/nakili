@@ -55,7 +55,11 @@ function exportNote(chore: Chore) {
     .join("; ");
 }
 
-export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean }) {
+export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }: {
+  supabaseConfigured: boolean;
+  googleSignIn: boolean;
+  calendarEnabled: boolean;
+}) {
   const [hydrated, setHydrated] = useState(false);
   const [store, setStore] = useState<NakiliStore | null>(null);
   const [isDemo, setIsDemo] = useState(false);
@@ -124,9 +128,10 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
         }
       } else {
         // A phone that just woke up may need a moment for the network; retry before giving up.
+        let next: NakiliStore | null = null;
         for (let attempt = 0; attempt < 3 && !cancelled; attempt += 1) {
           try {
-            await reload();
+            next = await reload();
             break;
           } catch {
             if (attempt === 2) {
@@ -136,6 +141,38 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
             }
           }
         }
+        if (!cancelled) {
+          const url = new URL(window.location.href);
+          const account = url.searchParams.get("account");
+          const calendar = url.searchParams.get("calendar");
+          if (account || calendar) {
+            url.searchParams.delete("account");
+            url.searchParams.delete("calendar");
+            window.history.replaceState(window.history.state, "", url);
+          }
+          if (next && (calendar || account === "linked" || account === "link-failed" || account === "use-link")) {
+            setScreen("settings");
+          }
+          if (account === "linked" && next) showToast("חשבון Google קושר לבית הזה.");
+          if (account === "signed-in" && !next) {
+            setNotice("נכנסתם עם Google, אבל החשבון הזה עוד לא משויך לבית. אפשר לחזור עם קוד שחזור או להצטרף עם קוד בית.");
+          }
+          if (account === "use-link" && next) showToast("כדי לשמור על הגישה לבית, קשרו את Google כאן בהגדרות.");
+          if (account === "failed" || account === "link-failed") {
+            const message = account === "link-failed"
+              ? "קישור Google לא הושלם. אם החשבון כבר מקושר למשתמש אחר, נסו חשבון אחר."
+              : "הכניסה עם Google לא הושלמה. נסו שוב או חזרו עם קוד.";
+            if (next) setError(message);
+            else setNotice(message);
+          }
+          if (calendar === "failed") {
+            const message = "החיבור ליומן לא הושלם. נסו שוב אחרי שתוודאו שהרשאת הקריאה אושרה.";
+            if (next) setError(message);
+            else setNotice(message);
+          }
+          if (calendar === "connected" && next) showToast("היומן מחובר. רק שעות תפוסות משותפות.");
+          if (calendar === "cancelled" && next) showToast("החיבור ליומן בוטל.");
+        }
       }
       if (!cancelled) setHydrated(true);
     };
@@ -143,7 +180,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     return () => {
       cancelled = true;
     };
-  }, [reload, supabaseConfigured]);
+  }, [reload, showToast, supabaseConfigured]);
 
   const hasStore = Boolean(store);
   useEffect(() => {
@@ -645,12 +682,16 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     const message = isDemo
       ? null
       : supabase
-        ? "לצאת מהבית במכשיר הזה? כדי לחזור תצטרכו קוד שחזור אישי או את קוד הבית."
+        ? `לצאת מהבית במכשיר הזה? אפשר לחזור ${googleSignIn ? "עם Google אם קישרתם חשבון, או " : ""}עם קוד שחזור אישי או קוד הבית.`
         : "לצאת? המשימות במצב המקומי יימחקו מהמכשיר הזה.";
     if (message && !window.confirm(message)) return;
     if (remote && store) {
+      const { error } = await remote.auth.signOut({ scope: "local" });
+      if (error) {
+        setError("לא הצלחנו לצאת מהמכשיר. נסו שוב.");
+        return;
+      }
       forgetCode(store.household.id);
-      await remote.auth.signOut();
     }
     commit(null, !supabaseConfigured && !isDemo);
     setIsDemo(false);
@@ -680,8 +721,9 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
     if (accessMode === "landing") {
       return (
         <Landing
-          notice={notice}
+          notice={notice || error}
           showDevicePairing={Boolean(supabase)}
+          googleSignIn={googleSignIn}
           onSelect={(mode) => {
             setError("");
             setNotice("");
@@ -780,6 +822,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           store={store}
           weekDate={weekDate}
           selectedDate={selectedDate}
+          calendarEnabled={Boolean(remote && calendarEnabled)}
           onSelectDate={setSelectedDate}
           onShift={shift}
           onAdd={(date) => setSheet({ chore: null, date })}
@@ -797,6 +840,8 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           store={store}
           isDemo={isDemo}
           remote={Boolean(remote)}
+          googleSignIn={googleSignIn}
+          calendarEnabled={calendarEnabled}
           devicePairingCode={devicePairingCode}
           recoveryCode={recoveryCode ?? null}
           onCreateRecovery={() => void createRecovery()}
@@ -818,6 +863,7 @@ export function NakiliApp({ supabaseConfigured }: { supabaseConfigured: boolean 
           key={sheet.chore?.id ?? `new-${sheet.date}`}
           chore={sheet.chore}
           date={sheet.date}
+          timezone={store.household.timezone}
           members={store.members}
           saving={loading}
           onClose={() => setSheet(null)}

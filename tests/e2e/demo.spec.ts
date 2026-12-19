@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 async function openAddSheet(page: Page) {
   const fab = page.locator(".fab");
@@ -21,6 +22,41 @@ test("the demo opens the weekly planner", async ({ page }) => {
   await expect(page.getByText("מכונת כביסה")).toBeVisible();
   await page.getByRole("button", { name: /^שבת/ }).click();
   await expect(page.getByText("סידור המזווה")).toBeVisible();
+});
+
+test("adds just the chosen occurrence to a calendar without connecting Google", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "כניסה עם Google" })).toHaveCount(0);
+  await page.getByRole("button", { name: "רק להציץ בדוגמה" }).click();
+  await page.getByRole("button", { name: /^חמישי/ }).click();
+  await page.getByRole("button", { name: "עריכת קניות לבית" }).click();
+
+  const task = page.getByRole("dialog");
+  await task.getByText("הוסף ליומן", { exact: true }).click();
+  const google = task.getByRole("link", { name: "Google Calendar" });
+  const dates = new URL((await google.getAttribute("href"))!).searchParams.get("dates")!;
+  expect(dates).toMatch(/^\d{8}\/\d{8}$/);
+  expect(new Date(`${dates.slice(0, 4)}-${dates.slice(4, 6)}-${dates.slice(6, 8)}T00:00:00Z`).getUTCDay()).toBe(4);
+  await task.getByLabel("שעת התחלה (רשות)").fill("16:30");
+  await expect(google).toHaveAttribute("href", /dates=\d{8}T\d{6}Z%2F\d{8}T\d{6}Z/);
+
+  const downloaded = page.waitForEvent("download");
+  await task.getByRole("button", { name: "Apple / Outlook" }).click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toBe("argenili-event.ics");
+  const contents = await readFile(await file.path(), "utf8");
+  expect(contents).toContain("SUMMARY:קניות לבית");
+  expect(contents).toMatch(/DTSTART:\d{8}T\d{6}Z/);
+  expect(contents).not.toContain("RRULE");
+});
+
+test("the public privacy page explains Google permissions without a sign-in", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "פרטיות", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "פרטיות בארגני-לי" })).toBeVisible();
+  await expect(page.getByText(/כניסה אינה נותנת לארגני-לי גישה ליומן/)).toBeVisible();
+  await page.getByRole("link", { name: "חזרה לארגני-לי" }).click();
+  await expect(page.getByRole("button", { name: "יצירת בית חדש" })).toBeVisible();
 });
 
 test("creating a household shows the code, then tasks can be managed", async ({ page }) => {

@@ -17,10 +17,12 @@ import {
 import { normalizeShoppingItems, shoppingDescription } from "@/lib/shopping";
 import type { Chore, HouseholdMember, ShoppingItem } from "@/lib/types";
 import { ShoppingListEditor } from "@/components/shopping-list-editor";
+import { CalendarExport } from "@/components/calendar-export";
 
 export function ChoreSheet({
   chore,
   date,
+  timezone,
   members,
   saving,
   onClose,
@@ -29,6 +31,7 @@ export function ChoreSheet({
 }: {
   chore: Chore | null;
   date: string;
+  timezone: string;
   members: HouseholdMember[];
   saving: boolean;
   onClose: () => void;
@@ -328,6 +331,8 @@ export function ChoreSheet({
             </div>
           </fieldset>
         </details>
+
+        {chore && <CalendarExport id={chore.id} title={chore.title} date={date} timezone={timezone} />}
 
         <footer className="sheet-actions">
           <button type="submit" className="primary-button large" disabled={saving}>
