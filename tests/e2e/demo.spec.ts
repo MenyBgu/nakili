@@ -59,6 +59,23 @@ test("the public privacy page explains Google permissions without a sign-in", as
   await expect(page.getByRole("button", { name: "יצירת בית חדש" })).toBeVisible();
 });
 
+test("one code form: a personal code needs no name, an invite code asks for one", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "יש לי קוד" }).click();
+  await expect(page.getByRole("heading", { name: "כניסה עם קוד" })).toBeVisible();
+
+  await page.getByLabel("הקוד").fill("nkr-abcde-12345-abcde-12345");
+  await expect(page.getByLabel("איך לקרוא לך?")).toHaveCount(0);
+  await expect(page.getByText("קוד אישי — תחזרו בדיוק לפרופיל שלכם.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "חזרה לבית" })).toBeEnabled();
+
+  await page.getByLabel("הקוד").fill("NKI-7F4K-2P9M");
+  await expect(page.getByRole("button", { name: "כניסה לבית" })).toBeDisabled();
+  await page.getByLabel("איך לקרוא לך?").fill("אורי");
+  await page.getByRole("button", { name: "כניסה לבית" }).click();
+  await expect(page.getByRole("heading", { name: "שלום, אורי" })).toBeVisible();
+});
+
 test("creating a household shows the code, then tasks can be managed", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "יצירת בית חדש" }).click();

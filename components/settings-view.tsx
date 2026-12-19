@@ -3,7 +3,7 @@
 import { Check, Copy, Download, Home, KeyRound, LogOut, Pencil, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import type { HouseholdMember, NakiliStore } from "@/lib/types";
-import { GoogleAccountSettings } from "@/components/google-account";
+import { GoogleAccountSettings, type GoogleUser } from "@/components/google-account";
 import { CalendarSettings } from "@/components/calendar-settings";
 
 function InlineEdit({
@@ -40,6 +40,92 @@ function InlineEdit({
   );
 }
 
+function CodeActions({ code, shareTitle, shareText, copyLabel }: {
+  code: string;
+  shareTitle: string;
+  shareText: string;
+  copyLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <div className="code-box">
+        <code>{code}</code>
+      </div>
+      <div className="button-row">
+        {typeof navigator !== "undefined" && "share" in navigator && (
+          <button
+            className="primary-button"
+            onClick={() => void navigator.share({ title: shareTitle, text: shareText }).catch(() => undefined)}
+          >
+            <Share2 size={16} /> שליחה
+          </button>
+        )}
+        <button
+          className="secondary-button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(shareText);
+            setCopied(true);
+          }}
+        >
+          {copied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> {copyLabel}</>}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function RecoveryCodeBlock({ recoveryCode, onCreate }: { recoveryCode: string | null; onCreate: () => void }) {
+  return (
+    <div className="code-block">
+      <h3><KeyRound size={16} aria-hidden="true" /> קוד שחזור אישי</h3>
+      {recoveryCode ? (
+        <>
+          <p className="muted small">
+            שמרו אותו במקום בטוח. בטלפון חדש בוחרים „יש לי קוד” ומדביקים אותו. הקוד לא פג.
+          </p>
+          <CodeActions
+            code={recoveryCode}
+            shareTitle="קוד שחזור לארגני-לי"
+            shareText={recoveryCode}
+            copyLabel="העתקת קוד"
+          />
+          <button className="text-button" onClick={onCreate}>יצירת קוד חדש (הקודם יפסיק לעבוד)</button>
+        </>
+      ) : (
+        <>
+          <p className="muted small">קוד אישי שמחזיר אתכם לבית, גם אם הטלפון שכח את ההתחברות.</p>
+          <button className="secondary-button" onClick={onCreate}>
+            <KeyRound size={16} /> יצירת קוד שחזור
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DevicePairingBlock({ code, onCreate }: { code: string | null; onCreate: () => void }) {
+  return (
+    <div className="code-block">
+      <h3><Smartphone size={16} aria-hidden="true" /> חיבור מכשיר נוסף</h3>
+      {code ? (
+        <>
+          <p className="muted small">הקוד חד־פעמי ותקף ל־10 דקות. במכשיר החדש בוחרים „יש לי קוד” ומדביקים אותו.</p>
+          <CodeActions code={code} shareTitle="חיבור מכשיר לארגני-לי" shareText={code} copyLabel="העתקת קוד" />
+          <button className="text-button" onClick={onCreate}>יצירת קוד חדש</button>
+        </>
+      ) : (
+        <>
+          <p className="muted small">אותו משתמש גם במחשב או בטאבלט, בלי להפוך לבן בית חדש.</p>
+          <button className="secondary-button" onClick={onCreate}>
+            <Smartphone size={16} /> יצירת קוד חיבור
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function memberLabel(member: HouseholdMember, creatorUserId: string) {
   if (member.role === "owner") return member.userId === creatorUserId ? "מנהל/ת · יצר/ה את הבית" : "מנהל/ת";
   return member.userId ? "מחובר/ת ממכשיר" : "בלי מכשיר · אפשר לשייך משימות";
@@ -50,6 +136,7 @@ export function SettingsView({
   isDemo,
   remote,
   googleSignIn,
+  googleAccount,
   calendarEnabled,
   devicePairingCode,
   recoveryCode,
@@ -69,6 +156,7 @@ export function SettingsView({
   isDemo: boolean;
   remote: boolean;
   googleSignIn: boolean;
+  googleAccount: GoogleUser | null | undefined;
   calendarEnabled: boolean;
   devicePairingCode: string | null;
   recoveryCode: string | null;
@@ -88,18 +176,23 @@ export function SettingsView({
   const isOwner = me?.role === "owner";
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
-  const [recoveryCopied, setRecoveryCopied] = useState(false);
-  const [copied, setCopied] = useState(false);
   const code = store.household.accessCode;
   const shareText = code
-    ? `מצטרפים לבית "${store.household.name}" בארגני-לי: פותחים את ${typeof window !== "undefined" ? window.location.origin : ""}, בוחרים "יש לי קוד בית" ומקלידים: ${code}`
+    ? `מצטרפים לבית "${store.household.name}" בארגני-לי: פותחים את ${typeof window !== "undefined" ? window.location.origin : ""}, ${googleSignIn ? 'נכנסים עם Google, בוחרים "הצטרפות לבית קיים"' : 'בוחרים "יש לי קוד"'} ומדביקים: ${code}`
     : "";
+  const personalCodes = (
+    <>
+      <RecoveryCodeBlock recoveryCode={recoveryCode} onCreate={onCreateRecovery} />
+      <DevicePairingBlock code={devicePairingCode} onCreate={onCreateDevicePairing} />
+      <p className="muted small">טיפ לאייפון: הוסיפו את ארגני-לי למסך הבית (שיתוף ← „הוספה למסך הבית”), כך ההתחברות נשמרת טוב יותר.</p>
+    </>
+  );
 
   return (
     <div className="settings">
       <h1>הגדרות</h1>
 
-      {remote && googleSignIn && <GoogleAccountSettings />}
+      {remote && googleSignIn && <GoogleAccountSettings account={googleAccount} fallback={personalCodes} />}
       {remote && calendarEnabled && <CalendarSettings key={store.currentMemberId} householdId={store.household.id} />}
 
       <section className="card settings-card">
@@ -200,133 +293,24 @@ export function SettingsView({
         </p>
       </section>
 
-      {remote && (
-        <section className="card settings-card recovery-card">
-          <h2><KeyRound size={18} /> קוד שחזור אישי</h2>
-          {recoveryCode ? (
-            <>
-              <p className="muted">
-                שמרו את הקוד במקום בטוח: בפתקים, בצילום מסך או במנהל סיסמאות. אם האפליקציה תתנתק או
-                תחליפו טלפון, בפתיחה בוחרים „חזרה לבית שלי” ומזינים אותו. הקוד לא פג ואפשר להשתמש בו שוב.
-              </p>
-              <div className="code-box">
-                <code>{recoveryCode}</code>
-              </div>
-              <div className="button-row">
-                {typeof navigator !== "undefined" && "share" in navigator && (
-                  <button
-                    className="primary-button"
-                    onClick={() => void navigator.share({
-                      title: "קוד שחזור לארגני-לי",
-                      text: `קוד השחזור האישי שלי לארגני-לי: ${recoveryCode}`,
-                    }).catch(() => undefined)}
-                  >
-                    <Share2 size={16} /> שמירה / שליחה לעצמי
-                  </button>
-                )}
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(recoveryCode);
-                    setRecoveryCopied(true);
-                  }}
-                >
-                  {recoveryCopied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> העתקת קוד</>}
-                </button>
-              </div>
-              <button className="text-button" onClick={onCreateRecovery}>יצירת קוד חדש (הקודם יפסיק לעבוד)</button>
-            </>
-          ) : (
-            <>
-              <p className="muted">
-                קוד אישי שמחזיר אתכם לבית ולכל המשימות, גם אם הטלפון שכח את ההתחברות. הקוד לא פג.
-              </p>
-              <button className="primary-button" onClick={onCreateRecovery}>
-                <KeyRound size={16} /> יצירת קוד שחזור
-              </button>
-            </>
-          )}
-          <p className="muted small">
-            טיפ לאייפון: הוסיפו את נקי־לי למסך הבית (שיתוף ← „הוספה למסך הבית”), כך ההתחברות נשמרת טוב יותר.
-          </p>
+      {remote && !googleSignIn && (
+        <section className="card settings-card">
+          <h2><KeyRound size={18} /> חזרה לבית</h2>
+          {personalCodes}
         </section>
       )}
 
       {remote && (
         <section className="card settings-card">
-          <h2><Smartphone size={18} /> חיבור מכשיר נוסף</h2>
-          {devicePairingCode ? (
-            <>
-              <p className="muted">
-                הקוד חד־פעמי ותקף ל־10 דקות. במכשיר החדש בחרו „חיבור מכשיר נוסף” והזינו אותו.
-              </p>
-              <div className="code-box">
-                <code>{devicePairingCode}</code>
-              </div>
-              <div className="button-row">
-                {typeof navigator !== "undefined" && "share" in navigator && (
-                  <button
-                    className="primary-button"
-                    onClick={() => void navigator.share({
-                      title: "חיבור מכשיר לארגני-לי",
-                      text: `קוד חיבור מכשיר לארגני-לי: ${devicePairingCode}`,
-                    }).catch(() => undefined)}
-                  >
-                    <Share2 size={16} /> שליחת קוד
-                  </button>
-                )}
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(devicePairingCode);
-                    setCopied(true);
-                  }}
-                >
-                  {copied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> העתקת קוד</>}
-                </button>
-              </div>
-              <button className="text-button" onClick={onCreateDevicePairing}>יצירת קוד חדש</button>
-            </>
-          ) : (
-            <>
-              <p className="muted">
-                התחברו במחשב או בטלפון נוסף כאותו משתמש, בלי להזין כינוי ובלי להפוך לחבר בית חדש.
-              </p>
-              <button className="primary-button" onClick={onCreateDevicePairing}>
-                <Smartphone size={16} /> יצירת קוד חיבור
-              </button>
-            </>
-          )}
-        </section>
-      )}
-
-      {remote && (
-        <section className="card settings-card">
-          <h2><Share2 size={18} /> הזמנה לטלפון נוסף</h2>
+          <h2><Share2 size={18} /> הזמנת בני בית</h2>
           {code ? (
             <>
-              <div className="code-box">
-                <code>{code}</code>
-              </div>
-              <div className="button-row">
-                {typeof navigator !== "undefined" && "share" in navigator && (
-                  <button
-                    className="primary-button"
-                    onClick={() => void navigator.share({ title: "ארגני-לי", text: shareText }).catch(() => undefined)}
-                  >
-                    <Share2 size={16} /> שליחת הזמנה
-                  </button>
-                )}
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(shareText);
-                    setCopied(true);
-                  }}
-                >
-                  {copied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> העתקת הזמנה</>}
-                </button>
-              </div>
+              <p className="muted small">
+                {googleSignIn
+                  ? "שולחים לבני הבית. הם נכנסים עם Google, בוחרים „הצטרפות לבית קיים” ומדביקים את הקוד."
+                  : "שולחים לבני הבית. הם בוחרים „יש לי קוד” ומדביקים אותו."}
+              </p>
+              <CodeActions code={code} shareTitle="ארגני-לי" shareText={shareText} copyLabel="העתקת הזמנה" />
               <button className="text-button" onClick={onCreateInvite}>יצירת קוד חדש במקום הזה</button>
             </>
           ) : (
