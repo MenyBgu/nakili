@@ -1,10 +1,21 @@
+import type { CalendarColor } from "@/lib/calendar-colors";
+
 export type CalendarEvent = {
   memberId: string;
+  color?: CalendarColor | null;
   title: string | null;
   start: string;
   end: string;
   allDay: boolean;
 };
+
+export function withoutRedundantBusyEvents(events: CalendarEvent[]) {
+  const slot = ({ memberId, allDay, start, end }: CalendarEvent) =>
+    JSON.stringify([memberId, allDay, allDay ? start : Date.parse(start), allDay ? end : Date.parse(end)]);
+  const titledSlots = new Set(events.filter(({ title }) => title).map(slot));
+  if (!titledSlots.size) return events;
+  return events.filter((event) => event.title || !titledSlots.has(slot(event)));
+}
 
 type ExportEvent = {
   id: string;

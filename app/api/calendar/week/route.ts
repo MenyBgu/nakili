@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addCalendarDays, calendarBoundary, isCalendarDate } from "@/lib/calendar";
+import { addCalendarDays, calendarBoundary, isCalendarDate, withoutRedundantBusyEvents } from "@/lib/calendar";
 import {
   getCalendarAccessToken, googleCalendarConfig, readGoogleWeek, type CalendarConnection,
 } from "@/lib/google-calendar-server";
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const scope = () => auth.admin.from(CALENDAR_TABLE);
     const [house, connections] = await Promise.all([
       auth.admin.from("households").select("timezone").eq("id", household).single(),
-      scope().select(`${CONNECTION_COLUMNS},household_members!inner(household_id)`)
+      scope().select(`${CONNECTION_COLUMNS},household_members!household_google_calendars_member_id_fkey!inner(household_id)`)
         .eq("household_members.household_id", household).not("calendar_id", "is", null)
         .returns<CalendarConnection[]>(),
     ]);
@@ -40,15 +40,21 @@ export async function GET(request: Request) {
 
     // A disconnect or removal that happened during the Google request must not leak stale events.
     const [current, stillMember] = await Promise.all([
-      scope().select("member_id,revision,household_members!inner(household_id)")
+      scope().select("member_id,revision,color,household_members!household_google_calendars_member_id_fkey!inner(household_id)")
         .eq("household_members.household_id", household).not("calendar_id", "is", null),
       calendarMember(household),
     ]);
     if (!stillMember) return calendarError(403);
     if (current.error) return calendarError();
-    const revisions = new Map(current.data.map((row) => [row.member_id, row.revision]));
-    const active = settled.filter(({ connection }) => revisions.get(connection.member_id) === connection.revision);
-    return calendarJson({ events: active.flatMap((item) => item.events), incomplete: active.some((item) => item.failed) });
+    const revisions = new Map(current.data.map((row) => [row.member_id, row]));
+    const active = settled.filter(({ connection }) => revisions.get(connection.member_id)?.revision === connection.revision);
+    return calendarJson({
+      events: withoutRedundantBusyEvents(active.flatMap(({ events, connection }) => {
+        const color = revisions.get(connection.member_id)?.color;
+        return color ? events.map((event) => ({ ...event, color })) : events;
+      })),
+      incomplete: active.some((item) => item.failed),
+    });
   } catch {
     return calendarError();
   }

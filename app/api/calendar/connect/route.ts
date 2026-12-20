@@ -1,10 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { calendarColor } from "@/lib/calendar-colors";
 import { CALENDAR_STATE, CALENDAR_TABLE, calendarError, calendarMember, originMatches } from "../_shared";
 import { calendarMode, calendarScopes, googleCalendarConfig } from "@/lib/google-calendar-server";
 
-const connect = z.object({ householdId: z.uuid(), mode: calendarMode });
+const connect = z.object({ householdId: z.uuid(), mode: calendarMode, color: calendarColor.optional() });
 
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
       prompt: "consent select_account",
     }).toString();
     const intent = { state, verifier, userId: auth.user.id, householdId: options.householdId,
-      memberId: auth.member.id, mode: options.mode, expires: Date.now() + 600_000 };
+      memberId: auth.member.id, mode: options.mode, color: options.color, expires: Date.now() + 600_000 };
     const response = NextResponse.redirect(url, 303);
     response.cookies.set(CALENDAR_STATE, Buffer.from(JSON.stringify(intent)).toString("base64url"), {
       httpOnly: true, secure: origin.startsWith("https:"), sameSite: "lax", path: "/api/calendar/callback", maxAge: 600,

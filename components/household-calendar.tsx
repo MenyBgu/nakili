@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
-import { addCalendarDays, calendarBoundary, calendarDayEvents, type CalendarEvent } from "@/lib/calendar";
+import { addCalendarDays, calendarBoundary, calendarDayEvents, withoutRedundantBusyEvents, type CalendarEvent } from "@/lib/calendar";
 import type { HouseholdMember } from "@/lib/types";
 
 type Week = { events: CalendarEvent[]; incomplete: boolean; at: number };
@@ -140,7 +140,8 @@ export function useHouseholdCalendar({ enabled, householdId, memberId, weekStart
 export function dayCalendarEvents(week: HouseholdCalendarWeek, day: string, timezone: string, members: HouseholdMember[]) {
   if (!week.events.length) return [];
   const names = new Set(members.map(({ id }) => id));
-  return calendarDayEvents(week.events, day, timezone).filter(({ memberId }) => names.has(memberId));
+  const shared = calendarDayEvents(week.events, day, timezone).filter(({ memberId }) => names.has(memberId));
+  return withoutRedundantBusyEvents(shared);
 }
 
 export function HouseholdCalendar({ week, day, timezone, members }: {
@@ -151,13 +152,15 @@ export function HouseholdCalendar({ week, day, timezone, members }: {
 }) {
   const events = dayCalendarEvents(week, day, timezone, members);
   if (!week.loading && !events.length && !week.incomplete) return null;
+  const firstColor = events[0]?.color;
+  const sharedColor = firstColor && events.every((event) => event.color === firstColor) ? firstColor : undefined;
 
   const names = new Map(members.map(({ id, nickname }) => [id, nickname]));
   const formatter = new Intl.DateTimeFormat("he-IL", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const dayStart = events.length ? calendarBoundary(day, timezone).getTime() : 0;
   const dayEnd = events.length ? calendarBoundary(addCalendarDays(day, 1), timezone).getTime() : 0;
   return (
-    <section className="calendar-agenda" aria-label="ביומנים של בני הבית" aria-busy={week.loading}>
+    <section className="calendar-agenda" data-calendar-color={sharedColor} aria-label="ביומנים של בני הבית" aria-busy={week.loading}>
       <h3>
         <CalendarDays size={17} aria-hidden="true" /> ביומנים של בני הבית
         {events.length > 0 && <span className="calendar-count">{events.length}</span>}
@@ -166,7 +169,7 @@ export function HouseholdCalendar({ week, day, timezone, members }: {
         <p className="calendar-loading" role="status">טוענים את היומנים…</p>
       ) : events.length > 0 && (
         <ul>
-          {events.map(({ memberId, start, end, allDay, title }, index) => {
+          {events.map(({ memberId, start, end, allDay, title, color }, index) => {
             const startMs = Date.parse(start);
             const endMs = Date.parse(end);
             const time = allDay || (startMs <= dayStart && endMs >= dayEnd) ? "כל היום"
@@ -174,9 +177,12 @@ export function HouseholdCalendar({ week, day, timezone, members }: {
               : endMs >= dayEnd ? `מ־${formatter.format(startMs)}`
               : `${formatter.format(startMs)}–${formatter.format(endMs)}`;
             return (
-              <li key={`${memberId}:${start}:${index}`}>
+              <li key={`${memberId}:${start}:${index}`} data-calendar-color={color ?? undefined}>
                 <bdi className="calendar-time">{time}</bdi>
-                <span><strong>{title || "תפוס"}</strong><small>מהיומן של {names.get(memberId)}</small></span>
+                <span><strong>{title || "תפוס"}</strong><small className="calendar-owner">
+                  {color && <span className="calendar-color-dot" aria-hidden="true" />}
+                  מהיומן של {names.get(memberId)}
+                </small></span>
               </li>
             );
           })}

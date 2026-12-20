@@ -185,8 +185,10 @@ export function NakiliApp({ supabaseConfigured, googleSignIn, calendarEnabled }:
             if (next) setError(message);
             else setNotice(message);
           }
-          if (calendar === "failed") {
-            const message = "החיבור ליומן לא הושלם. נסו שוב אחרי שתוודאו שהרשאת הקריאה אושרה.";
+          if (calendar === "failed" || calendar === "color-taken") {
+            const message = calendar === "color-taken"
+              ? "צבע היומן נתפס בינתיים. בחרו צבע אחר ונסו להתחבר שוב."
+              : "החיבור ליומן לא הושלם. נסו שוב אחרי שתוודאו שהרשאת הקריאה אושרה.";
             if (next) setError(message);
             else setNotice(message);
           }

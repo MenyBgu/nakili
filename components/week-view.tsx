@@ -10,6 +10,7 @@ import type { Chore, NakiliStore } from "@/lib/types";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { HouseholdCalendar, dayCalendarEvents, useHouseholdCalendar } from "@/components/household-calendar";
+import { calendarColor, calendarColorLabels } from "@/lib/calendar-colors";
 
 const SHOPPING_PREVIEW = 5;
 
@@ -164,17 +165,21 @@ export function WeekView({
           const chores = choresForDate(store.chores, day.date);
           const open = chores.filter((chore) => !statusOf(chore, day.date)).length;
           const allDone = chores.length > 0 && open === 0;
-          const busy = dayCalendarEvents(calendar, day.date, store.household.timezone, store.members).length;
+          const events = dayCalendarEvents(calendar, day.date, store.household.timezone, store.members);
+          const busy = events.length;
+          const colors = calendarColor.options.filter((color) => events.some((event) => event.color === color));
+          const colorBreakdown = colors.map((color) =>
+            `${calendarColorLabels[color]}: ${events.filter((event) => event.color === color).length}`).join(", ");
           return (
             <button
               key={day.date}
               className={`day-chip ${day.date === selected.date ? "selected" : ""} ${day.isToday ? "today" : ""}`}
               onClick={() => onSelectDate(day.date)}
               aria-pressed={day.date === selected.date}
-              aria-label={`${day.label} ${day.dayNumber}, ${chores.length} משימות${busy ? `, ${busy} ביומן` : ""}`}
+              aria-label={`${day.label} ${day.dayNumber}, ${chores.length} משימות${busy ? `, ${busy} ביומן` : ""}${colorBreakdown ? ` (${colorBreakdown})` : ""}`}
             >
               {busy > 0 && (
-                <span className="day-chip-calendar" aria-hidden="true">
+                <span className="day-chip-calendar" data-calendar-color={colors.length === 1 && events.every((event) => event.color) ? colors[0] : undefined} aria-hidden="true">
                   <CalendarDays size={9} strokeWidth={3} />{busy}
                 </span>
               )}
@@ -183,6 +188,11 @@ export function WeekView({
               <span className={`day-chip-dot ${allDone ? "done" : open ? "open" : ""}`}>
                 {allDone ? <Check size={10} strokeWidth={3.5} /> : open || ""}
               </span>
+              {calendarEnabled && (
+                <span className="day-chip-calendar-colors" aria-hidden="true">
+                  {colors.map((color) => <span className="calendar-color-dot" data-calendar-color={color} key={color} />)}
+                </span>
+              )}
             </button>
           );
         })}

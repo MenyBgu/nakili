@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { HouseholdMember, NakiliStore } from "@/lib/types";
 import { GoogleAccountSettings, type GoogleUser } from "@/components/google-account";
 import { CalendarSettings } from "@/components/calendar-settings";
+import { CalendarColorManagement } from "@/components/calendar-color-management";
 
 function InlineEdit({
   label,
@@ -176,6 +177,8 @@ export function SettingsView({
   const isOwner = me?.role === "owner";
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [calendarColorVersion, setCalendarColorVersion] = useState(0);
+  const refreshCalendarColors = () => setCalendarColorVersion((version) => version + 1);
   const code = store.household.accessCode;
   const shareText = code
     ? `מצטרפים לבית "${store.household.name}" בארגני-לי: פותחים את ${typeof window !== "undefined" ? window.location.origin : ""}, ${googleSignIn ? 'נכנסים עם Google, בוחרים "הצטרפות לבית קיים"' : 'בוחרים "יש לי קוד"'} ומדביקים: ${code}`
@@ -193,7 +196,15 @@ export function SettingsView({
       <h1>הגדרות</h1>
 
       {remote && googleSignIn && <GoogleAccountSettings account={googleAccount} fallback={personalCodes} />}
-      {remote && calendarEnabled && <CalendarSettings key={store.currentMemberId} householdId={store.household.id} />}
+      {remote && calendarEnabled && (
+        <CalendarSettings key={store.currentMemberId} householdId={store.household.id}
+          colorVersion={calendarColorVersion} onColorsChanged={refreshCalendarColors} />
+      )}
+      {remote && calendarEnabled && isOwner && (
+        <CalendarColorManagement key={store.household.id} householdId={store.household.id}
+          members={store.members} currentMemberId={store.currentMemberId}
+          version={calendarColorVersion} onSaved={refreshCalendarColors} />
+      )}
 
       <section className="card settings-card">
         <h2><Home size={18} /> הבית</h2>

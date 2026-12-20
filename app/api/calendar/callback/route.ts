@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { calendarColor } from "@/lib/calendar-colors";
 import { CALENDAR_STATE, CALENDAR_TABLE, calendarMember } from "../_shared";
 import {
   calendarMode, exchangeGoogleToken, googleCalendarConfig, hasCalendarConsent, storeGoogleToken,
@@ -10,6 +11,7 @@ const intentSchema = z.object({
   state: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   verifier: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   userId: z.uuid(), householdId: z.uuid(), memberId: z.uuid(), mode: calendarMode, expires: z.number(),
+  color: calendarColor.optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -40,9 +42,11 @@ export async function GET(request: NextRequest) {
       member_id: auth.member.id, mode: state.mode,
       refresh_token: storeGoogleToken(token.refresh_token, config.key, auth.member.id),
       calendar_id: state.mode === "busy" ? "primary" : null,
+      color: state.color ?? null,
+      color_household_id: state.color ? state.householdId : null,
       revision: randomUUID(),
     }, { onConflict: "member_id" });
-    if (error) return respond("failed");
+    if (error) return respond(error.code === "23505" ? "color-taken" : "failed");
     return respond(state.mode === "busy" ? "connected" : "choose");
   } catch {
     return respond("failed");
