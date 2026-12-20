@@ -10,7 +10,7 @@ import type { Chore, NakiliStore } from "@/lib/types";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { HouseholdCalendar, dayCalendarEvents, useHouseholdCalendar } from "@/components/household-calendar";
-import { calendarColor, calendarColorLabels } from "@/lib/calendar-colors";
+import { calendarColor, calendarColorLabels, weeklyCalendarColorCounts } from "@/lib/calendar-colors";
 
 const SHOPPING_PREVIEW = 5;
 
@@ -58,6 +58,9 @@ export function WeekView({
     memberId: store.currentMemberId,
     weekStart: days[0].date,
   });
+  const eventsByDay = days.map(({ date }) =>
+    dayCalendarEvents(calendar, date, store.household.timezone, store.members));
+  const weeklyCounts = weeklyCalendarColorCounts(eventsByDay);
   const isCurrentWeek = days.some((day) => day.isToday);
   const selected = days.find((day) => day.date === selectedDate) ?? days[0];
   const dayChores = choresForDate(store.chores, selected.date);
@@ -131,8 +134,8 @@ export function WeekView({
 
   return (
     <>
-      <section className="greeting">
-        <div>
+      <section className={`greeting${weeklyCounts.length ? " greeting-with-calendars" : ""}`}>
+        <div className="greeting-copy">
           <h1>שלום{me ? `, ${me.nickname}` : ""}</h1>
           <p className="muted">
             {selected.isToday
@@ -142,6 +145,20 @@ export function WeekView({
               : format(parseLocalDate(selected.date), "EEEE, d בMMMM", { locale: he })}
           </p>
         </div>
+        {weeklyCounts.length > 0 && (
+          <div className="weekly-calendar-summary" role="group" aria-label="אירועים ביומן בשבוע המוצג">
+            <span className="weekly-calendar-caption" aria-hidden="true">ביומן השבוע</span>
+            <ul className="weekly-calendar-badges">
+              {weeklyCounts.map(({ color, count }) => (
+                <li className="weekly-calendar-badge" data-calendar-color={color} key={color}>
+                  <CalendarDays size={14} strokeWidth={2.25} aria-hidden="true" />
+                  <span className="sr-only">{calendarColorLabels[color]}: </span>
+                  <span>{count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="ring" style={{ "--progress": `${progress}%` } as CSSProperties} aria-label={`${progress}% הושלמו`}>
           <span>{doneCount}/{countable}</span>
         </div>
@@ -161,11 +178,11 @@ export function WeekView({
       </section>
 
       <nav className="day-strip" aria-label="ימי השבוע">
-        {days.map((day) => {
+        {days.map((day, index) => {
           const chores = choresForDate(store.chores, day.date);
           const open = chores.filter((chore) => !statusOf(chore, day.date)).length;
           const allDone = chores.length > 0 && open === 0;
-          const events = dayCalendarEvents(calendar, day.date, store.household.timezone, store.members);
+          const events = eventsByDay[index];
           const busy = events.length;
           const colors = calendarColor.options.filter((color) => events.some((event) => event.color === color));
           const colorBreakdown = colors.map((color) =>

@@ -3,6 +3,7 @@ import {
   addCalendarDays, calendarDayEvents, calendarFile, calendarInstant, googleCalendarLink, isCalendarDate,
 } from "@/lib/calendar";
 import { hasCalendarConsent, normalizeGoogleEvent } from "@/lib/google-calendar-server";
+import { weeklyCalendarColorCounts } from "@/lib/calendar-colors";
 
 const timezone = "Asia/Jerusalem";
 const task = { id: "task-1", title: "איסוף חבילה", date: "2026-01-31", timezone };
@@ -40,6 +41,15 @@ describe("calendar export", () => {
 });
 
 describe("calendar sharing", () => {
+  it("counts a multiday event once in the weekly colors but skips unassigned colors", () => {
+    const red = { memberId: "a", start: "2026-07-14", end: "2026-07-16", allDay: true, title: null, color: "red" as const };
+    const blue = { ...red, memberId: "b", start: "2026-07-15", color: "blue" as const };
+    const noColor = { ...red, memberId: "c", color: null };
+    const days = ["2026-07-14", "2026-07-15"].map((day) => calendarDayEvents([red, blue, noColor], day, timezone));
+    expect(weeklyCalendarColorCounts(days)).toEqual([{ color: "red", count: 1 }, { color: "blue", count: 1 }]);
+    expect(weeklyCalendarColorCounts([[]])).toEqual([]);
+  });
+
   it("keeps all-day dates exclusive and shows timed events crossing midnight on both days", () => {
     const allDay = { memberId: "a", start: "2026-07-14", end: "2026-07-15", allDay: true, title: "טיול" };
     const overnight = {

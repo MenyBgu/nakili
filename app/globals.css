@@ -1157,6 +1157,79 @@ textarea {
   font-size: 15px;
 }
 
+.greeting-with-calendars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "copy calendars progress";
+  gap: clamp(8px, 2.5vw, 16px);
+}
+
+.greeting-with-calendars .greeting-copy {
+  grid-area: copy;
+  overflow-wrap: anywhere;
+}
+
+.greeting-with-calendars .ring {
+  grid-area: progress;
+}
+
+.weekly-calendar-summary {
+  grid-area: calendars;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.weekly-calendar-caption {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.weekly-calendar-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-calendar-badge {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 5px;
+  border: 1px solid var(--calendar-edge);
+  border-radius: 999px;
+  color: var(--calendar-accent);
+  background: var(--calendar-tint);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-calendar-badge svg {
+  flex: none;
+}
+
+@media (max-width: 375px) {
+  .greeting-with-calendars {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "copy progress" "calendars progress";
+  }
+
+  .weekly-calendar-summary {
+    justify-items: start;
+  }
+
+  .weekly-calendar-badges {
+    justify-content: start;
+  }
+}
+
 .ring {
   display: grid;
   width: 64px;
